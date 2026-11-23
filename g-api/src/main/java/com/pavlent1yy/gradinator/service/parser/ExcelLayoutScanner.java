@@ -12,6 +12,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,7 +27,7 @@ public class ExcelLayoutScanner {
 
     private enum RowType { GROUP, DAY, PAIR, CONTINUATION, FOOTER, EMPTY }
 
-    private static final Set<String> DAYS = Set.of(
+    private static final List<String> DAYS = List.of(
             "Понедельник", "Вторник", "Среда",
             "Четверг", "Пятница", "Суббота"
     );
@@ -63,11 +64,23 @@ public class ExcelLayoutScanner {
     }
 
     public List<GroupSchedule> scan(Sheet sheet) {
+        return scan(sheet, ignored -> {});
+    }
+
+    List<GroupSchedule> scan(Sheet sheet, Consumer<String> onRecoveredDay) {
         List<Row> rows = collectRows(sheet);
+        Set<Integer> mergedHeaderRows = new HashSet<>();
+        for (var range : sheet.getMergedRegions()) {
+            if (range.getFirstRow() == range.getLastRow()
+                    && range.getFirstColumn() == COL_NUMBER && range.getLastColumn() == COL_ROOM) {
+                mergedHeaderRows.add(range.getFirstRow());
+            }
+        }
 
         List<GroupSchedule> result = new ArrayList<>();
         GroupSchedule group = null;
         DaySchedule   day   = null;
+        Row dayHeader = null;
 
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
@@ -78,6 +91,7 @@ public class ExcelLayoutScanner {
                     group = new GroupSchedule(extractGroup(row));
                     result.add(group);
                     day = null;
+                    dayHeader = null;
                 }
 
                 case DAY -> {
@@ -87,6 +101,7 @@ public class ExcelLayoutScanner {
                     }
                     day = new DaySchedule(normalizeWhitespace(cellString(row, COL_NUMBER)));
                     group.addDay(day);
+                    dayHeader = row;
                 }
 
                 case PAIR -> {
@@ -110,13 +125,38 @@ public class ExcelLayoutScanner {
                         log.debug("🐜Orphan continuation at row {}, subject='{}'",
                                 i, cellString(row, COL_SUBJECT));
 
-                case FOOTER, EMPTY -> { /* лютый игнор */ }
+                case EMPTY -> {
+                    if (dayHeader != null && mergedHeaderRows.contains(dayHeader.getRowNum())
+                            && mergedHeaderRows.contains(row.getRowNum())
+                            && sameHeaderStyle(dayHeader, row)
+                            && i + 1 < rows.size() && classify(rows.get(i + 1)) == RowType.PAIR) {
+                        int nextDay = DAYS.indexOf(day.getDay()) + 1;
+                        if (nextDay < DAYS.size()) {
+                            day = new DaySchedule(DAYS.get(nextDay));
+                            group.addDay(day);
+                            dayHeader = row;
+                            onRecoveredDay.accept("%s, строка %d, группа %s: %s"
+                                    .formatted(sheet.getSheetName(), row.getRowNum() + 1, group.getGroup(), day.getDay()));
+                        }
+                    }
+                }
+                case FOOTER -> { /* лютый игнор */ }
             }
         }
 
         return result;
     }
 
+    boolean hasCompleteWeek(GroupSchedule group) {
+        return group.getDays().stream().map(DaySchedule::getDay).toList().equals(DAYS);
+    }
+
+    private boolean sameHeaderStyle(Row previous, Row current) {
+        Cell previousCell = previous.getCell(COL_NUMBER);
+        Cell currentCell = current.getCell(COL_NUMBER);
+        return currentCell != null && cellString(current, COL_NUMBER).isBlank()
+                && previousCell.getCellStyle().getIndex() == currentCell.getCellStyle().getIndex();
+    }
 
     private List<Row> collectRows(Sheet sheet) {
         List<Row> rows = new ArrayList<>();

@@ -6,10 +6,14 @@ import com.pavlent1yy.gradinator.repository.ScheduleFileRepository;
 import com.pavlent1yy.gradinator.support.SheetBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.net.ssl.SSLHandshakeException;
 import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
@@ -27,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(OutputCaptureExtension.class)
 class ExcelFileSyncServiceTest {
 
     @TempDir
@@ -76,6 +81,25 @@ class ExcelFileSyncServiceTest {
     private static String sha256(byte[] content) throws Exception {
         byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(content);
         return java.util.HexFormat.of().formatHex(hash);
+    }
+
+    @Test
+    void groupsTlsFailuresAndContinuesWithOtherFiles(CapturedOutput output) throws Exception {
+        Files.writeString(storageDir.resolve("oar.xlsx"), "previous OAR");
+        Files.writeString(storageDir.resolve("ort.xlsx"), "previous ORT");
+        ReflectionTestUtils.invokeMethod(service, "fileUpload");
+        byte[] content = workbook();
+        get(200, "\"e1\"", content);
+        doThrow(new SSLHandshakeException("PKIX path building failed")).when(client).send(
+                argThat(r -> r != null && !r.uri().getPath().endsWith("/oit.xlsx")), any());
+
+        assertThat(service.syncAll()).isTrue();
+
+        assertThat(Files.readString(storageDir.resolve("oar.xlsx"))).isEqualTo("previous OAR");
+        assertThat(Files.readString(storageDir.resolve("ort.xlsx"))).isEqualTo("previous ORT");
+        assertThat(Files.readAllBytes(storageDir.resolve("oit.xlsx"))).isEqualTo(content);
+        assertThat(lastSaved().getFilename()).isEqualTo("oit.xlsx");
+        assertThat(output.getAll()).containsOnlyOnce("Ошибка TLS при синхронизации Excel");
     }
 
     @Test
@@ -138,23 +162,25 @@ class ExcelFileSyncServiceTest {
     }
 
     @Test
-    void keepsLocalWorkbookWhenServerReturnsHtmlAsSuccess() throws Exception {
+    void keepsLocalWorkbookWhenServerReturnsHtmlAsSuccess(CapturedOutput output) throws Exception {
         get(200, "\"e1\"", "<html>Maintenance</html>".getBytes(StandardCharsets.UTF_8));
 
         assertThat(service.syncAll()).isFalse();
 
         verify(fileRepository, never()).save(any());
         assertThat(Files.readString(storageDir.resolve("oit.xlsx"))).isEqualTo("old");
+        assertThat(output.getAll()).containsPattern("(?m)^.*WARN.*Файл oit\\.xlsx.*отклонён");
     }
 
     @Test
-    void httpErrorIsSwallowedPerFile() throws Exception {
+    void httpErrorIsLoggedAsWarning(CapturedOutput output) throws Exception {
         get(500, "\"e1\"", new byte[0]);
 
         assertThat(service.syncAll()).isFalse();
 
         verify(fileRepository, never()).save(any());
         assertThat(Files.readString(storageDir.resolve("oit.xlsx"))).isEqualTo("old");
+        assertThat(output.getAll()).containsPattern("(?m)^.*WARN.*Не удалось скачать oit\\.xlsx.*HTTP 500");
     }
 
     @Test

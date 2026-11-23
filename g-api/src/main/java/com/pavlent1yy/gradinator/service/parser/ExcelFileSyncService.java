@@ -6,10 +6,13 @@ import com.pavlent1yy.gradinator.repository.ScheduleFileRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ooxml.POIXMLException;
+import org.apache.poi.openxml4j.exceptions.NotOfficeXmlFileException;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import javax.net.ssl.SSLHandshakeException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -73,6 +76,7 @@ public class ExcelFileSyncService {
 
         log.info("🔵 Синхронизация Excel файлов...");
         boolean anyChanged = false;
+        List<String> tlsFailures = new ArrayList<>();
 
         for (String filename : files) {
             try {
@@ -80,11 +84,19 @@ public class ExcelFileSyncService {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
+            } catch (SSLHandshakeException e) {
+                tlsFailures.add(filename);
+                log.debug("Ошибка TLS при загрузке {}: {}", filename, e.getMessage());
             } catch (Exception e) {
                 log.error("⭕ Не удалось синхронизировать {}", filename, e);
             }
         }
 
+        if (!tlsFailures.isEmpty()) {
+            log.warn("Ошибка TLS при синхронизации Excel с {}. Оставлены локальные файлы: {}. "
+                    + "Проверьте цепочку сертификатов и хранилище доверенных CA используемой Java.",
+                    sourceUrl, tlsFailures);
+        }
         return anyChanged;
     }
 
@@ -102,23 +114,41 @@ public class ExcelFileSyncService {
             request.header("If-None-Match", record.getEtag());
         }
 
-        HttpResponse<byte[]> response = client.send(request.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        HttpResponse<byte[]> response;
+        try {
+            response = client.send(request.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        } catch (SSLHandshakeException e) {
+            throw e;
+        } catch (IOException e) {
+            log.warn("Не удалось скачать {} с {}: {}", filename, sourceUrl, e.toString());
+            return false;
+        }
         if (conditional && response.statusCode() == 304) return false;
         if (response.statusCode() != 200) {
-            throw new IOException("HTTP " + response.statusCode() + " при загрузке " + filename);
+            log.warn("Не удалось скачать {} с {}: HTTP {}", filename, sourceUrl, response.statusCode());
+            return false;
         }
         byte[] content = response.body();
 
         String newHash = sha256(content);
         boolean changed = !newHash.equals(localHash);
         if (changed) {
-            validateWorkbook(content);
+            List<String> recoveredDays;
+            try {
+                recoveredDays = validateWorkbook(content);
+            } catch (IOException | POIXMLException | NotOfficeXmlFileException e) {
+                log.warn("Файл {} с {} отклонён, локальная копия сохранена: {}", filename, sourceUrl, e.getMessage());
+                return false;
+            }
             Path temporary = Files.createTempFile(target.getParent(), ".schedule-", ".tmp");
             try {
                 Files.write(temporary, content);
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(temporary);
+            }
+            if (!recoveredDays.isEmpty()) {
+                log.warn("В файле {} с {} восстановлены пустые заголовки дней: {}", filename, sourceUrl, recoveredDays);
             }
             record.setUpdatedAt(LocalDateTime.now());
             log.info("🔵 Файл {} обновлён, новый hash {}", filename, newHash);
@@ -135,18 +165,20 @@ public class ExcelFileSyncService {
         return changed;
     }
 
-    private void validateWorkbook(byte[] content) throws IOException {
+    private List<String> validateWorkbook(byte[] content) throws IOException {
+        List<String> recoveredDays = new ArrayList<>();
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(content))) {
             boolean hasGroups = false;
             for (var sheet : workbook) {
-                var groups = scanner.scan(sheet);
-                if (groups.stream().anyMatch(group -> group.getDays().size() != 6)) {
+                var groups = scanner.scan(sheet, recoveredDays::add);
+                if (groups.stream().anyMatch(group -> !scanner.hasCompleteWeek(group))) {
                     throw new IOException("В книге есть группы с неполным расписанием");
                 }
                 hasGroups |= !groups.isEmpty();
             }
             if (!hasGroups) throw new IOException("В книге нет расписания групп");
         }
+        return recoveredDays;
     }
 
     private String sha256(byte[] content) throws Exception {

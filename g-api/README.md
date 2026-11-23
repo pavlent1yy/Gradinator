@@ -132,6 +132,12 @@ G-API использует PostgreSQL для хранения snapshots и св�
 
 В production окружении адрес базы данных и остальные параметры передаются через Docker Compose и `.env`.
 
+### TLS при загрузке расписания
+
+Сайт колледжа использует цепочку с GlobalSign Root R46. В Oracle JDK этот корневой сертификат появился в [17.0.12](https://www.oracle.com/java/technologies/javase/17-0-12-relnotes.html) и [21.0.4](https://www.oracle.com/java/technologies/javase/21-0-4-relnotes.html).
+
+При `PKIX path building failed` проверьте Java, которой запущен G-API, и выберите актуальную сборку JDK 17 или 21. Для запуска из IntelliJ IDEA проверьте JRE в конфигурации запуска. Для проверки стандартного хранилища этой Java выполните `keytool -list -cacerts -alias "globalsignr46 [jdk]"` из каталога `bin` выбранного JDK (название alias может отличаться в зависимости от дистрибутива).
+
 ## Локальный запуск
 
 Для запуска G-API локально необходимо настроить подключение к PostgreSQL.
