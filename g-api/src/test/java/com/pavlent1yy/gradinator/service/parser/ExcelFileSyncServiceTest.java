@@ -4,6 +4,7 @@ import com.pavlent1yy.gradinator.config.StorageContext;
 import com.pavlent1yy.gradinator.entity.ScheduleFile;
 import com.pavlent1yy.gradinator.repository.ScheduleFileRepository;
 import com.pavlent1yy.gradinator.support.SheetBuilder;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -11,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.net.http.HttpClient;
+import java.net.InetSocketAddress;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -20,6 +22,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,7 +65,8 @@ class ExcelFileSyncServiceTest {
         when(response.statusCode()).thenReturn(status);
         when(response.headers()).thenReturn(HttpHeaders.of(Map.of("ETag", List.of(etag)), (a, b) -> true));
         when(response.body()).thenReturn(body);
-        doReturn(response).when(client).send(argThat(r -> r != null && r.method().equals("GET")), any());
+        doReturn(CompletableFuture.completedFuture(response)).when(client)
+                .sendAsync(argThat(r -> r != null && r.method().equals("GET")), any());
     }
 
     private byte[] workbook() throws Exception {
@@ -94,7 +101,7 @@ class ExcelFileSyncServiceTest {
         assertThat(saved.getUpdatedAt()).isNotNull();
 
         ArgumentCaptor<HttpRequest> requests = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(client).send(requests.capture(), any());
+        verify(client).sendAsync(requests.capture(), any());
         assertThat(requests.getValue().uri().toString()).isEqualTo("https://college.test/rasp/oit.xlsx");
     }
 
@@ -108,7 +115,7 @@ class ExcelFileSyncServiceTest {
 
         assertThat(service.syncAll()).isFalse();
 
-        verify(client).send(argThat(r -> r.headers().firstValue("If-None-Match").orElse("").equals("\"e1\"")), any());
+        verify(client).sendAsync(argThat(r -> r.headers().firstValue("If-None-Match").orElse("").equals("\"e1\"")), any());
         verify(fileRepository, never()).save(any());
     }
 
@@ -122,7 +129,7 @@ class ExcelFileSyncServiceTest {
 
         assertThat(service.syncAll()).isTrue();
 
-        verify(client).send(argThat(r -> r.headers().firstValue("If-None-Match").isEmpty()), any());
+        verify(client).sendAsync(argThat(r -> r.headers().firstValue("If-None-Match").isEmpty()), any());
         assertThat(Files.readAllBytes(storageDir.resolve("oit.xlsx"))).isEqualTo(content);
     }
 
@@ -155,6 +162,77 @@ class ExcelFileSyncServiceTest {
 
         verify(fileRepository, never()).save(any());
         assertThat(Files.readString(storageDir.resolve("oit.xlsx"))).isEqualTo("old");
+    }
+
+    @Test
+    void cancelsStalledDownloadAndContinuesToTheNextFile() throws Exception {
+        Files.writeString(storageDir.resolve("other.xlsx"), "old");
+        ReflectionTestUtils.invokeMethod(service, "fileUpload");
+        ReflectionTestUtils.setField(service, "downloadTimeout", Duration.ofMillis(50));
+        CompletableFuture<HttpResponse<byte[]>> stalled = new CompletableFuture<>();
+        HttpResponse<byte[]> failure = mock(HttpResponse.class);
+        when(failure.statusCode()).thenReturn(503);
+        doReturn(stalled, CompletableFuture.completedFuture(failure)).when(client).sendAsync(any(), any());
+
+        assertThat(service.syncAll()).isFalse();
+
+        assertThat(stalled.isCancelled()).isTrue();
+        verify(client, times(2)).sendAsync(any(), any());
+        verify(fileRepository, never()).save(any());
+        assertThat(Files.readString(storageDir.resolve("oit.xlsx"))).isEqualTo("old");
+        assertThat(Files.readString(storageDir.resolve("other.xlsx"))).isEqualTo("old");
+    }
+
+    @Test
+    void interruptedDownloadIsCancelledAndStopsTheBatch() throws Exception {
+        CompletableFuture<HttpResponse<byte[]>> stalled = new CompletableFuture<>();
+        doReturn(stalled).when(client).sendAsync(any(), any());
+        Thread.currentThread().interrupt();
+        try {
+            assertThat(service.syncAll()).isFalse();
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+            assertThat(stalled.isCancelled()).isTrue();
+            verify(fileRepository, never()).save(any());
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    @Test
+    void timesOutWhenServerSendsHeadersButNeverFinishesTheBody() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        CountDownLatch headersSent = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        server.createContext("/oit.xlsx", exchange -> {
+            try {
+                exchange.sendResponseHeaders(200, 100);
+                exchange.getResponseBody().write(1);
+                exchange.getResponseBody().flush();
+                headersSent.countDown();
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                exchange.close();
+            }
+        });
+        server.start();
+        try {
+            ReflectionTestUtils.setField(service, "client", HttpClient.newHttpClient());
+            ReflectionTestUtils.setField(service, "sourceUrl", "http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            ReflectionTestUtils.setField(service, "downloadTimeout", Duration.ofSeconds(1));
+            long started = System.nanoTime();
+
+            assertThat(service.syncAll()).isFalse();
+
+            assertThat(headersSent.getCount()).isZero();
+            assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(3));
+            assertThat(Files.readString(storageDir.resolve("oit.xlsx"))).isEqualTo("old");
+            verify(fileRepository, never()).save(any());
+        } finally {
+            release.countDown();
+            server.stop(0);
+        }
     }
 
     @Test
