@@ -178,21 +178,21 @@ class HeartbeatServiceTest {
     @Test
     void publishesEachShiftOnItsOwnDateAndPreservesOtherChanges() {
         LocalDate tomorrow = today.plusDays(1);
-        var firstShiftChanges = Map.of("СА1-21", List.of(new PairSlot()));
+        var secondShiftChanges = Map.of("СА1-21", List.of(new PairSlot()));
         when(parserService.getAllChanges()).thenReturn(List.of(
-                new WebParserService.ShiftChanges(FIRST, tomorrow, firstShiftChanges),
-                new WebParserService.ShiftChanges(SECOND, today, changes)));
+                new WebParserService.ShiftChanges(FIRST, today, changes),
+                new WebParserService.ShiftChanges(SECOND, tomorrow, secondShiftChanges)));
 
         service.run();
 
         verify(snapshotBuildService).buildAndSave(today, groups, changes, Set.of("СА1-21"));
-        verify(snapshotBuildService).buildAndSave(tomorrow, groups, firstShiftChanges, Set.of("ИС1-33"));
+        verify(snapshotBuildService).buildAndSave(tomorrow, groups, secondShiftChanges, Set.of("ИС1-33"));
     }
 
     @Test
     void updatesAvailableShiftAndLogsErrorWhenOtherShiftIsUnavailable() {
         when(parserService.getAllChanges()).thenReturn(List.of(
-                new WebParserService.ShiftChanges(SECOND, today, changes)));
+                new WebParserService.ShiftChanges(FIRST, today, changes)));
 
         service.run();
 

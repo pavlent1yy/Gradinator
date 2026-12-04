@@ -6,7 +6,7 @@ import { useScheduleContext } from '../providers/ScheduleProvider';
 import PageToolbar from '../../components/PageToolbar';
 import * as api from '../../lib/api';
 import type { DictionaryKind, SearchHit, SearchType } from '../../lib/api';
-import { joinList } from '../../lib/schedule';
+import LessonMeta from '../../components/LessonMeta';
 import SubjectText from '../../components/SubjectText';
 
 const TYPES: { value: SearchType; label: string; dictionary: DictionaryKind | null }[] = [
@@ -135,10 +135,7 @@ export default function SearchPage() {
                     <h3 className="subject">
                       <SubjectText subjects={hit.subjects} hasChanges={hit.hasChanges} />
                     </h3>
-                    <div className="meta-row-lesson">
-                      <span className="room mono">{joinList(hit.rooms)}</span>
-                      <span className="teachers">{joinList(hit.teachers)}</span>
-                    </div>
+                    <LessonMeta rooms={hit.rooms} teachers={hit.teachers} />
                   </div>
                 </div>
               ))}

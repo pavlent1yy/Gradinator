@@ -60,7 +60,7 @@ export default function useSchedule(
 
   const [groups, setGroups] = useState<string[]>([]);
   const [groupsByDepartment, setGroupsByDepartment] = useState<Record<string, string[]>>({});
-  const [department, setDepartmentState] = useState<string>(''); // '' = все отделения
+  const [departmentFilter, setDepartment] = useState<string | null>(null);
   const [group, setGroupState] = useState<string>('');
   const [date, setDateState] = useState<string>(() => toIsoDate(new Date()));
   const [schedule, setSchedule] = useState<Schedule | null>(null);
@@ -196,12 +196,13 @@ export default function useSchedule(
   const setGroup = useCallback((g: string) => {
     autoAppliedPreferred.current = true;
     setGroupState(g);
+    setDepartment(null);
     writeStoredGroup(g);
   }, []);
 
-  // Выбор отделения фильтрует список групп в комбо (Header, профиль).
-  // '' — сброс фильтра, показываем все группы как раньше.
-  const setDepartment = useCallback((d: string) => setDepartmentState(d), []);
+  const department = departmentFilter
+    ?? Object.keys(groupsByDepartment).find(name => groupsByDepartment[name].includes(group))
+    ?? '';
 
   const setDate = useCallback((iso: string) => setDateState(iso), []);
   const prevDate = useCallback(() => setDateState((d) => stepStudyDay(d, -1)), []);

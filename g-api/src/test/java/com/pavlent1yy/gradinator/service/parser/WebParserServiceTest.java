@@ -56,17 +56,21 @@ class WebParserServiceTest {
     }
 
     @Test
-    void keepsDatesAndCoursesSeparateAcrossShifts() {
-        server.html("/first", page("5 октября 2026", row("ИТ1-12", "2", "Химия", "404"), row("ИС1-33", "1", "Физика", "101")))
+    void keepsGroupsOfDifferentCoursesOnEachPublicationDate() {
+        server.html("/first", page("5 октября 2026", row("ИТ1-12", "2", "Химия", "404"), row("ИС1-33", "0", "снято", "")))
                 .html("/second", page("6 октября 2026", row("ИС1-42", "1", "История", "101"), row("СА1-21", "1", "Физика", "101")));
         init("/first", "/second");
 
         var changes = service.getAllChanges();
 
         assertThat(changes.get(0).date()).isEqualTo(LocalDate.of(2026, 10, 5));
-        assertThat(changes.get(0).byGroup()).containsOnlyKeys("ИТ1-12");
+        assertThat(changes.get(0).byGroup()).containsOnlyKeys("ИТ1-12", "ИС1-33");
         assertThat(changes.get(1).date()).isEqualTo(LocalDate.of(2026, 10, 6));
-        assertThat(changes.get(1).byGroup()).containsOnlyKeys("ИС1-42");
+        assertThat(changes.get(1).byGroup()).containsOnlyKeys("ИС1-42", "СА1-21");
+
+        PairSlot cancelled = changes.get(0).byGroup().get("ИС1-33").get(0);
+        assertThat(cancelled.getPairNumber()).isZero();
+        assertThat(cancelled.getNumerator().getSubjects()).containsExactly("❕ Снято");
 
         PairSlot pair = changes.get(0).byGroup().get("ИТ1-12").get(0);
         assertThat(pair.getPairNumber()).isEqualTo(2);
