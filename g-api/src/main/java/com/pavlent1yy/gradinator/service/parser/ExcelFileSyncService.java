@@ -19,6 +19,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -29,6 +30,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Slf4j
 @Service
@@ -37,6 +41,9 @@ public class ExcelFileSyncService {
 
     @Value("${api.file-source-url}")
     private String sourceUrl;
+
+    @Value("${api.file-download-timeout:10s}")
+    private Duration downloadTimeout = Duration.ofSeconds(10);
 
     private final List<String> files = new ArrayList<>();
 
@@ -108,7 +115,7 @@ public class ExcelFileSyncService {
         Path target = storageContext.resolve(filename);
         String localHash = Files.exists(target) ? sha256(Files.readAllBytes(target)) : null;
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(sourceUrl + filename))
-                .timeout(Duration.ofSeconds(10));
+                .timeout(downloadTimeout);
         boolean conditional = localHash != null && localHash.equals(record.getHash()) && record.getEtag() != null;
         if (conditional) {
             request.header("If-None-Match", record.getEtag());
@@ -116,7 +123,7 @@ public class ExcelFileSyncService {
 
         HttpResponse<byte[]> response;
         try {
-            response = client.send(request.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            response = download(request.GET().build());
         } catch (SSLHandshakeException e) {
             throw e;
         } catch (IOException e) {
@@ -163,6 +170,25 @@ public class ExcelFileSyncService {
             log.error("⭕ Не удалось сохранить метаданные {}", filename, e);
         }
         return changed;
+    }
+
+    private HttpResponse<byte[]> download(HttpRequest request) throws IOException, InterruptedException {
+        // On Java 17 the request timeout stops covering the response after headers arrive.
+        // Bound the complete download so a stalled body cannot block every future heartbeat.
+        var pending = client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
+        try {
+            return pending.get(downloadTimeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            pending.cancel(true);
+            throw new HttpTimeoutException("Превышено время загрузки Excel: " + downloadTimeout);
+        } catch (InterruptedException e) {
+            pending.cancel(true);
+            throw e;
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException cause) throw cause;
+            if (e.getCause() instanceof RuntimeException cause) throw cause;
+            throw new IOException("Не удалось загрузить Excel", e.getCause());
+        }
     }
 
     private List<String> validateWorkbook(byte[] content) throws IOException {
