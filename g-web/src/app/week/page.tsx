@@ -7,7 +7,8 @@ import { useAuthContext } from '../providers/AuthProvider';
 import PageToolbar from '../../components/PageToolbar';
 import * as api from '../../lib/api';
 import { addDaysIso, formatDateShort, formatDayName, toIsoDate, weekStartIso, weekTypeLabel } from '../../lib/date';
-import { joinList, pickSlot } from '../../lib/schedule';
+import { pickSlot } from '../../lib/schedule';
+import LessonMeta from '../../components/LessonMeta';
 import type { Absence, WeekDay } from '../../lib/api';
 import SubjectText, { isCancelled } from '../../components/SubjectText';
 
@@ -129,10 +130,7 @@ export default function WeekPage() {
                           </span>
                         )}
                       </div>
-                      <div className="week-pair-meta">
-                        <span className="room mono">{joinList(slot?.rooms)}</span>
-                        <span className="week-pair-teacher">{joinList(slot?.teachers)}</span>
-                      </div>
+                      <LessonMeta rooms={slot?.rooms} teachers={slot?.teachers} week />
                     </div>
                   </div>
                   );

@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import { useScheduleContext } from './providers/ScheduleProvider';
 import { isDayOff, weekTypeLabel } from '../lib/date';
-import { joinList, pickSlot } from '../lib/schedule';
+import { pickSlot } from '../lib/schedule';
+import LessonMeta from '../components/LessonMeta';
 import PageToolbar from '../components/PageToolbar';
 import SubjectText, { isCancelled } from '../components/SubjectText';
 
@@ -53,10 +54,7 @@ export default function Page() {
                 <h3 className="subject">
                   <SubjectText subjects={slot?.subjects} hasChanges={pair.hasChanges} />
                 </h3>
-                <div className="meta-row-lesson">
-                  <span className="room mono">{joinList(slot?.rooms)}</span>
-                  <span className="teachers">{joinList(slot?.teachers)}</span>
-                </div>
+                <LessonMeta rooms={slot?.rooms} teachers={slot?.teachers} />
               </div>
             </div>
           </article>

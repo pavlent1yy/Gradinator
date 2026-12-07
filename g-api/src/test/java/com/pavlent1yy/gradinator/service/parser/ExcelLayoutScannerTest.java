@@ -4,6 +4,7 @@ import com.pavlent1yy.gradinator.model.DaySchedule;
 import com.pavlent1yy.gradinator.model.GroupSchedule;
 import com.pavlent1yy.gradinator.model.PairSlot;
 import com.pavlent1yy.gradinator.support.SheetBuilder;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,6 +40,29 @@ class ExcelLayoutScannerTest {
         assertThat(first.getNumerator().getTeachers()).containsExactly("Иванов");
         assertThat(first.getNumerator().getRooms()).containsExactly("101");
         assertThat(first.getDenominator()).isNull();
+    }
+
+    @Test
+    void restoresMissingLabelInMergedDayHeaderWithoutMixingPairs() {
+        var sheet = new SheetBuilder()
+                .group("ДИ1-13")
+                .day("Понедельник")
+                .pair(1, "Математика", "Иванов", "101")
+                .day("")
+                .pair(1, "История", "Петров", "202")
+                .day("Среда")
+                .pair(1, "Физика", "Сидоров", "303")
+                .sheet();
+        sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 8));
+        sheet.addMergedRegion(new CellRangeAddress(3, 3, 0, 8));
+
+        var days = scanner.scan(sheet).get(0).getDays();
+
+        assertThat(days).extracting(DaySchedule::getDay)
+                .containsExactly("Понедельник", "Вторник", "Среда");
+        assertThat(days.get(0).getPairs().get(0).getNumerator().getSubjects()).containsExactly("Математика");
+        assertThat(days.get(1).getPairs().get(0).getNumerator().getSubjects()).containsExactly("История");
+        assertThat(days.get(2).getPairs().get(0).getNumerator().getSubjects()).containsExactly("Физика");
     }
 
     @Test

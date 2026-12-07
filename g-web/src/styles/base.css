@@ -1,3 +1,4 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 html,body{overflow-x:clip}
+.combo-options > li > span:first-child{min-width:0;overflow-wrap:anywhere}

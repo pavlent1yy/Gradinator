@@ -33,17 +33,7 @@ public class WebParserService {
     private String secondShiftUrl;
 
     public enum Shift {
-        FIRST("12"), SECOND("34");
-
-        private final Pattern groupPattern;
-
-        Shift(String courses) {
-            groupPattern = Pattern.compile(".+[-–—]\\s*[" + courses + "]\\d+$");
-        }
-
-        public boolean includes(String group) {
-            return groupPattern.matcher(group.trim()).matches();
-        }
+        FIRST, SECOND
     }
 
     public record ShiftChanges(Shift shift, LocalDate date, Map<String, List<PairSlot>> byGroup) {}
@@ -69,7 +59,7 @@ public class WebParserService {
                 if (cells.size() < 6) continue;
 
                 String group = cells.get(1).text().trim().toUpperCase(Locale.ROOT);
-                if (group.isBlank() || (shift == Shift.FIRST ? Shift.SECOND : Shift.FIRST).includes(group)) continue;
+                if (group.isBlank()) continue;
 
                 String pairNumber = cells.get(2).text().trim();
                 if (!pairNumber.matches("^[\\d,\\-\\s]+$")) {

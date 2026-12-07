@@ -79,6 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     Неофициальный студенческий проект. Сверяйся с расписанием колледжа.
                   </div>
                   <nav className="foot-links" aria-label="Документы">
+                    <a href="https://ygk.edu.yar.ru/pages/rasp/26-27/zvonki/raspisanie_zvonkov_korpus_-_a__b__v__m.PDF">Расписание звонков (корпуса А, Б, В, М)</a>
                     <Link href="/privacy">Конфиденциальность</Link>
                     <Link href="/consent">Согласие на ПДн</Link>
                     <Link href="/cookies">Cookie</Link>

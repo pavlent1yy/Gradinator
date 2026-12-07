@@ -108,12 +108,8 @@ public class HeartbeatService {
 
         Set<String> preserveChangesFor = new HashSet<>();
         if (published.size() < WebParserService.Shift.values().length) {
-            for (String group : groups) {
-                if (!changesByGroup.containsKey(group) &&
-                        published.stream().noneMatch(changes -> changes.shift().includes(group))) {
-                    preserveChangesFor.add(group);
-                }
-            }
+            preserveChangesFor.addAll(groups);
+            preserveChangesFor.removeAll(changesByGroup.keySet());
         }
         return snapshotBuildService.buildAndSave(date, groups, changesByGroup, preserveChangesFor);
     }
