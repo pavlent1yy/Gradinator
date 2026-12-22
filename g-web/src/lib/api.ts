@@ -1,9 +1,10 @@
 import type { Schedule } from '../types/schedule';
+import { offlineFetch, SAVED_AT_HEADER } from './offline';
 
 const API_BASE = '/api/core';
 
 export async function fetchAvailableDates(signal?: AbortSignal): Promise<string[]> {
-    const res = await fetch(`${API_BASE}/schedule/dates`, { signal, cache: 'no-store' });
+    const res = await offlineFetch(`${API_BASE}/schedule/dates`, { signal });
     if (!res.ok) throw new Error(await readErrorMessage(res, 'Не удалось загрузить даты'));
     const data: unknown = await res.json();
     if (!Array.isArray(data) || !data.every((date) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))) {
@@ -57,7 +58,7 @@ export async function fetchGroups(): Promise<string[]> {
     if (groupsInflight) return groupsInflight;
 
     groupsInflight = (async () => {
-        const res = await fetch(`${API_BASE}/schedule/groups`);
+        const res = await offlineFetch(`${API_BASE}/schedule/groups`);
 
         if (!res.ok) throw new Error(`fetchGroups: ${res.status}`);
 
@@ -94,7 +95,7 @@ export async function fetchGroupsByDepartment(): Promise<Record<string, string[]
     if (departmentsInflight) return departmentsInflight;
 
     departmentsInflight = (async () => {
-        const res = await fetch(`${API_BASE}/schedule/groups/departments`);
+        const res = await offlineFetch(`${API_BASE}/schedule/groups/departments`);
 
         if (!res.ok) throw new Error(`fetchGroupsByDepartment: ${res.status}`);
 
@@ -209,7 +210,7 @@ export async function fetchSchedule(
     const url =
         `${API_BASE}/schedule?group=${encodeURIComponent(group)}&date=${encodeURIComponent(dateIso)}`;
 
-    const res = await fetch(url, { signal });
+    const res = await offlineFetch(url, { signal });
 
     if (res.status === 404) {
         return { error: 'Расписания на эту дату пока нет. Попробуй другой день или загляни позже.' };
@@ -219,7 +220,8 @@ export async function fetchSchedule(
         throw new Error(await readErrorMessage(res, 'Не удалось загрузить расписание, сервер недоступен'));
     }
 
-    return res.json();
+    const data = await res.json();
+    return { ...data, savedAt: res.headers.get(SAVED_AT_HEADER) ?? undefined };
 }
 
 /* ---------------------------------------------------------------------- */
@@ -540,7 +542,7 @@ export function fetchDictionary(kind: DictionaryKind): Promise<string[]> {
     let cached = dictionaryCache.get(kind);
 
     if (!cached) {
-        cached = fetch(`${API_BASE}/schedule/${kind}`).then((res) => {
+        cached = offlineFetch(`${API_BASE}/schedule/${kind}`).then((res) => {
             if (!res.ok) throw new Error(`fetchDictionary: ${res.status}`);
             return res.json();
         });
@@ -560,7 +562,7 @@ export async function searchSchedule(
 ): Promise<SearchHit[]> {
     const params = new URLSearchParams({ q: query, type, date: dateIso });
     if (exactTeacher) params.set('exactTeacher', 'true');
-    const res = await fetch(`${API_BASE}/schedule/search?${params}`, { signal });
+    const res = await offlineFetch(`${API_BASE}/schedule/search?${params}`, { signal });
 
     if (!res.ok) throw new Error(await readErrorMessage(res, 'Не удалось выполнить поиск'));
 
@@ -568,7 +570,7 @@ export async function searchSchedule(
 }
 
 export async function fetchFreeRooms(dateIso: string, signal?: AbortSignal): Promise<FreeRooms[]> {
-    const res = await fetch(`${API_BASE}/schedule/free-rooms?date=${encodeURIComponent(dateIso)}`, { signal });
+    const res = await offlineFetch(`${API_BASE}/schedule/free-rooms?date=${encodeURIComponent(dateIso)}`, { signal });
 
     if (!res.ok) throw new Error(await readErrorMessage(res, 'Не удалось загрузить аудитории'));
 
@@ -579,7 +581,7 @@ let weekTypeCache: Promise<string | null> | null = null;
 
 export function fetchCurrentWeekType(): Promise<string | null> {
     if (!weekTypeCache) {
-        weekTypeCache = fetch(`${API_BASE}/schedule/current-weektype`)
+        weekTypeCache = offlineFetch(`${API_BASE}/schedule/current-weektype`)
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => data?.weekType ?? null)
             .catch(() => null);
@@ -595,7 +597,7 @@ export type WeekDay = {
 
 export async function fetchWeek(group: string, dateIso: string, signal?: AbortSignal): Promise<WeekDay[]> {
     const params = new URLSearchParams({ group, date: dateIso });
-    const res = await fetch(`${API_BASE}/schedule/week?${params}`, { signal });
+    const res = await offlineFetch(`${API_BASE}/schedule/week?${params}`, { signal });
 
     if (!res.ok) throw new Error(await readErrorMessage(res, 'Не удалось загрузить неделю'));
 

@@ -2,3 +2,10 @@
 html,body{height:100%}
 html,body{overflow-x:clip}
 .combo-options > li > span:first-child{min-width:0;overflow-wrap:anywhere}
+
+@media (max-width:540px){
+  .toolbar-end{flex-wrap:wrap;min-width:0}
+  .toolbar-end > .date-nav{flex:1 1 220px;min-width:0}
+  .week-pair > div{min-width:0}
+  .search-hit-group{max-width:100%;overflow-wrap:anywhere}
+}

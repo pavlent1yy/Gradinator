@@ -17,6 +17,7 @@ export type Pair = {
 };
 
 export type Schedule = {
+  savedAt?: string;
   group?: string;
   day?: string;
   weekType?: string;

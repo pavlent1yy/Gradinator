@@ -5,6 +5,7 @@ import { AuthProvider } from './providers/AuthProvider';
 import { ScheduleProvider } from './providers/ScheduleProvider';
 import Header from '../components/Header';
 import CookieNotice from '../components/CookieNotice';
+import OfflineNotice from '../components/OfflineNotice';
 import Link from 'next/link';
 import PageFlip from '../components/PageFlip';
 import Backdrop from '../components/Backdrop';
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </span>
                 <Header />
                 <main className="page-main">
+                  <OfflineNotice />
                   <PageFlip>{children}</PageFlip>
                 </main>
                 <footer className="page-foot">

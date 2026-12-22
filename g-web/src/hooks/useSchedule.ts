@@ -195,6 +195,8 @@ export default function useSchedule(
     setLoading(true);
     setError(null);
     setWarning(null);
+    setSchedule(null);
+    setUpdatedAt(null);
 
     try {
       const data = await api.fetchSchedule(g, d, ctrl.signal);
@@ -206,7 +208,7 @@ export default function useSchedule(
         setSchedule(null);
       } else {
         setSchedule(data as Schedule);
-        setUpdatedAt(new Date());
+        setUpdatedAt(new Date((data as Schedule).savedAt ?? Date.now()));
       }
     } catch (e: unknown) {
       if (e instanceof Error && e.name === 'AbortError') return;
