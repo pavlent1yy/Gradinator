@@ -2,6 +2,16 @@ import type { Schedule } from '../types/schedule';
 
 const API_BASE = '/api/core';
 
+export async function fetchAvailableDates(signal?: AbortSignal): Promise<string[]> {
+    const res = await fetch(`${API_BASE}/schedule/dates`, { signal, cache: 'no-store' });
+    if (!res.ok) throw new Error(await readErrorMessage(res, 'Не удалось загрузить даты'));
+    const data: unknown = await res.json();
+    if (!Array.isArray(data) || !data.every((date) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))) {
+        throw new Error('Не удалось прочитать список дат');
+    }
+    return data;
+}
+
 /* ---------------------------------------------------------------------- */
 /* Error helpers                                                          */
 /* ---------------------------------------------------------------------- */

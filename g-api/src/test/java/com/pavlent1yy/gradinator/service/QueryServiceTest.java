@@ -33,6 +33,26 @@ class QueryServiceTest {
     @InjectMocks
     private QueryService service;
 
+    @Test
+    void getAvailableDates_shouldExcludeLegacySundaySnapshots() {
+        LocalDate sunday = LocalDate.of(2026, 10, 4);
+        LocalDate monday = sunday.plusDays(1);
+        when(snapshotRepository.findAvailableDates(sunday, monday)).thenReturn(List.of(monday, sunday));
+        when(weekService.isDayOff(sunday)).thenReturn(true);
+        when(weekService.isDayOff(monday)).thenReturn(false);
+
+        assertThat(service.getAvailableDates(sunday, monday)).containsExactly(monday);
+        verifyNoInteractions(entryRepository);
+    }
+
+    @Test
+    void getAvailableDates_shouldReturnEmptyList_whenNoSnapshots() {
+        LocalDate today = LocalDate.now();
+        when(snapshotRepository.findAvailableDates(today, today)).thenReturn(List.of());
+
+        assertThat(service.getAvailableDates(today, today)).isEmpty();
+    }
+
 
     @Test
     void getScheduleForGroup_shouldReturnEmptyDay_whenDayOff() {

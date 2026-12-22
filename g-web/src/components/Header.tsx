@@ -12,6 +12,7 @@ import { formatDateLong, formatDayName, weekTypeLabel } from '../lib/date';
 const SECTIONS = [
   { href: '/', label: 'Расписание' },
   { href: '/week', label: 'Неделя' },
+  { href: '/dates', label: 'Даты' },
   { href: '/search', label: 'Поиск' },
   { href: '/rooms', label: 'Аудитории' },
   { href: '/absences', label: 'Пропуски' },

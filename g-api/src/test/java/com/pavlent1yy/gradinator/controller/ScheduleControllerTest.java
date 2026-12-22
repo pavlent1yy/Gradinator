@@ -37,6 +37,15 @@ class ScheduleControllerTest {
     private ScheduleController controller;
 
     @Test
+    void getAvailableDates_shouldUseScheduleDateLimits() {
+        LocalDate today = LocalDate.now();
+        when(queryService.getAvailableDates(today.minusDays(90), today.plusDays(30)))
+                .thenReturn(List.of(today));
+
+        assertThat(controller.getAvailableDates()).containsExactly(today);
+    }
+
+    @Test
     void getSchedule_shouldReturnBadRequest_whenDateIsInvalid() {
         ResponseEntity<?> response = controller.getSchedule(null, "not-a-date");
 

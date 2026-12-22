@@ -16,6 +16,10 @@ public class ScheduleService {
 
     private final GApiClient gApiClient;
 
+    public List<LocalDate> getAvailableDates() {
+        return gApiClient.getAvailableDates();
+    }
+
     public ScheduleResponse getSchedule(String group, LocalDate date) {
         return gApiClient.getSchedule(group, date);
     }

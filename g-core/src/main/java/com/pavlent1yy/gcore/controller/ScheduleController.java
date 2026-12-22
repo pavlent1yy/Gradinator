@@ -25,6 +25,11 @@ public class ScheduleController {
     private final ScheduleService scheduleService;
     private final SearchService searchService;
 
+    @GetMapping("/dates")
+    public List<LocalDate> getAvailableDates() {
+        return scheduleService.getAvailableDates();
+    }
+
     @GetMapping
     public ScheduleResponse getSchedule(@RequestParam String group, @RequestParam LocalDate date) {
         return scheduleService.getSchedule(group, date);

@@ -19,6 +19,14 @@ public class GApiClient {
 
     private final RestClient gApiRestClient;
 
+    public List<LocalDate> getAvailableDates() {
+        List<LocalDate> dates = gApiRestClient.get()
+                .uri("/api/schedule/dates")
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+        return dates == null ? List.of() : dates;
+    }
+
     public ScheduleResponse getSchedule(String group, LocalDate date) {
         return gApiRestClient.get()
                 .uri(uriBuilder -> uriBuilder

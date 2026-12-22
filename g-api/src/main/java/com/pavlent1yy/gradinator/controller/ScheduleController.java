@@ -29,6 +29,12 @@ public class ScheduleController {
     private static final long FUTURE_DAYS = 30;
     private static final int STUDY_DAYS = 6;
 
+    @GetMapping("/dates")
+    public List<LocalDate> getAvailableDates() {
+        LocalDate today = LocalDate.now();
+        return queryService.getAvailableDates(today.minusDays(HISTORY_DAYS), today.plusDays(FUTURE_DAYS));
+    }
+
     @GetMapping
     public ResponseEntity<?> getSchedule(
             @RequestParam(required = false) String group,

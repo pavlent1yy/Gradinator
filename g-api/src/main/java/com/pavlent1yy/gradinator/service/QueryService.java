@@ -24,6 +24,13 @@ public class QueryService {
     private final ScheduleEntryRepository entryRepository;
     private final WeekService weekService;
 
+    @Transactional(readOnly = true)
+    public List<LocalDate> getAvailableDates(LocalDate from, LocalDate to) {
+        return snapshotRepository.findAvailableDates(from, to).stream()
+                .filter(date -> !weekService.isDayOff(date))
+                .toList();
+    }
+
     @Cacheable(
             value = "schedule",
             key = "#group + ':' + #date"

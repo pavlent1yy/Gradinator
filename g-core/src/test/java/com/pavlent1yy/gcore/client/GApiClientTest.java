@@ -29,6 +29,24 @@ class GApiClientTest {
     private MockRestServiceServer server;
     private GApiClient client;
 
+    @Test
+    void getsAvailableDates() {
+        server.expect(requestTo(BASE + "/api/schedule/dates"))
+                .andRespond(withSuccess("[\"2026-10-05\",\"2026-10-03\"]", MediaType.APPLICATION_JSON));
+
+        assertThat(client.getAvailableDates()).containsExactly(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 3));
+        server.verify();
+    }
+
+    @Test
+    void getsEmptyAvailableDates() {
+        server.expect(requestTo(BASE + "/api/schedule/dates"))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        assertThat(client.getAvailableDates()).isEmpty();
+        server.verify();
+    }
+
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE);
