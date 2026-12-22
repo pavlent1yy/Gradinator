@@ -68,8 +68,9 @@ public class ScheduleController {
     @GetMapping("/search")
     public List<SearchHit> search(@RequestParam String q,
                                   @RequestParam(defaultValue = "ANY") SearchType type,
-                                  @RequestParam LocalDate date) {
-        return searchService.search(q, type, date);
+                                  @RequestParam LocalDate date,
+                                  @RequestParam(defaultValue = "false") boolean exactTeacher) {
+        return searchService.search(q, type, date, exactTeacher);
     }
 
     @GetMapping("/free-rooms")

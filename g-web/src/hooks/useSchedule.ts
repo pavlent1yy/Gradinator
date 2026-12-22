@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../lib/api';
 import { toIsoDate } from '../lib/date';
 import type { Schedule } from '../types/schedule';
+import { usePathname } from 'next/navigation';
+import { readScheduleSelection } from '../lib/schedule-link';
 
 const GROUP_KEY = 'gradinator.selectedGroup';
 
@@ -57,6 +59,8 @@ export default function useSchedule(
   options?: UseScheduleOptions
 ) {
   const scheduleEnabled = options?.scheduleEnabled ?? true;
+  const pathname = usePathname();
+  const [selectionReady, setSelectionReady] = useState(false);
 
   const [groups, setGroups] = useState<string[]>([]);
   const [groupsByDepartment, setGroupsByDepartment] = useState<Record<string, string[]>>({});
@@ -79,14 +83,39 @@ export default function useSchedule(
   // со списком групп.
   useEffect(() => {
     if (initializedGroup.current) return;
-    const stored = readStoredGroup();
+    const selection = readScheduleSelection(window.location.search);
+    const stored = selection.group ?? readStoredGroup();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (selection.date) setDateState(selection.date);
+    setSelectionReady(true);
     if (stored) {
       initializedGroup.current = true;
       autoAppliedPreferred.current = true;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setGroupState(stored);
     }
   }, []);
+
+  useEffect(() => {
+    const restore = () => {
+      const selection = readScheduleSelection(window.location.search);
+      if (selection.group) {
+        autoAppliedPreferred.current = true;
+        setGroupState(selection.group);
+        setDepartment(null);
+      }
+      if (selection.date) setDateState(selection.date);
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
+  useEffect(() => {
+    if (!selectionReady || !['/', '/week', '/teachers'].includes(pathname)) return;
+    const url = new URL(window.location.href);
+    if (group && pathname !== '/teachers') url.searchParams.set('group', group);
+    url.searchParams.set('date', date);
+    window.history.replaceState(null, '', url);
+  }, [selectionReady, pathname, group, date]);
 
   // Эффект 2: список групп (кэширован) + дозаполнение группы по умолчанию,
   // если в localStorage ничего не было.

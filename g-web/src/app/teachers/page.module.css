@@ -1,0 +1,11 @@
+.period {
+  display: flex;
+  gap: 8px;
+}
+
+.group {
+  display: block;
+  width: fit-content;
+  text-align: left;
+  margin-right: auto;
+}

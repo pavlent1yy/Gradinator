@@ -48,6 +48,10 @@ public class SearchService {
     }
 
     public List<SearchHit> search(String query, SearchType type, LocalDate date) {
+        return search(query, type, date, false);
+    }
+
+    public List<SearchHit> search(String query, SearchType type, LocalDate date, boolean exactTeacher) {
         String needle = normalize(query);
         if (needle.length() < MIN_QUERY_LENGTH) {
             return List.of();
@@ -58,7 +62,10 @@ public class SearchService {
 
         allSchedules(date).forEach((group, schedule) -> pairs(schedule).forEach(pair -> {
             CellData cell = ScheduleCells.activeCell(pair, schedule.weekType());
-            if (cell != null && matches(cell, needle, searchType)) {
+            boolean exact = exactTeacher && searchType == SearchType.TEACHER;
+            if (cell != null && (exact
+                    ? orEmpty(cell.teachers()).stream().anyMatch(teacher -> normalize(teacher).equals(needle))
+                    : matches(cell, needle, searchType))) {
                 hits.add(new SearchHit(
                         group,
                         pair.pairNumber(),

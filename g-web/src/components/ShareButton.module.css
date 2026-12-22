@@ -1,0 +1,12 @@
+.share {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.link {
+  flex-basis: 100%;
+  min-width: 0;
+}

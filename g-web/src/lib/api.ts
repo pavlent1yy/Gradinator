@@ -555,9 +555,11 @@ export async function searchSchedule(
     query: string,
     type: SearchType,
     dateIso: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    exactTeacher = false
 ): Promise<SearchHit[]> {
     const params = new URLSearchParams({ q: query, type, date: dateIso });
+    if (exactTeacher) params.set('exactTeacher', 'true');
     const res = await fetch(`${API_BASE}/schedule/search?${params}`, { signal });
 
     if (!res.ok) throw new Error(await readErrorMessage(res, 'Не удалось выполнить поиск'));

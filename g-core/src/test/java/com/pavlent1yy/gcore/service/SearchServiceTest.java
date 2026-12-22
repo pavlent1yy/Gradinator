@@ -50,6 +50,22 @@ class SearchServiceTest {
     }
 
     @Test
+    void exactTeacherMatchesNormalizedNameWithoutIncludingNamesakes() {
+        when(client.getAllSchedules(DAY)).thenReturn(Map.of(
+                "A", new ScheduleResponse("A", "Понедельник", WeekType.NUMERATOR, DAY, List.of(
+                        new PairResponse(1, cell("Физика", "Семёнов И.И.", "101"), empty(), false),
+                        new PairResponse(2, cell("Физика", "Семёнов И.И. младший", "102"), empty(), false),
+                        new PairResponse(3, cell("Физика", "Семёнов П.П.", "103"), empty(), false)
+                ))));
+
+        assertThat(service.search("  семенов  и.и. ", SearchType.TEACHER, DAY, true))
+                .extracting(SearchHit::pairNumber).containsExactly(1);
+        assertThat(service.search("семенов", SearchType.TEACHER, DAY, true)).isEmpty();
+        assertThat(service.search("семенов", SearchType.TEACHER, DAY))
+                .extracting(SearchHit::pairNumber).containsExactly(1, 2, 3);
+    }
+
+    @Test
     void findsTeacherAcrossGroupsUsingActiveWeekCell() {
         List<SearchHit> hits = service.search("иванов", SearchType.TEACHER, DAY);
 

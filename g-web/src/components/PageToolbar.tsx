@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { useScheduleContext } from '../app/providers/ScheduleProvider';
 import Combo from './Combo';
 import DateNav from './DateNav';
+import { usePathname } from 'next/navigation';
+import ShareButton from './ShareButton';
 
 type Props = {
   showGroupPicker?: boolean;
@@ -13,6 +15,7 @@ type Props = {
 };
 
 export default function PageToolbar({ showGroupPicker = true, showDate = true, showRefresh = false, children }: Props) {
+  const pathname = usePathname();
   const {
     groups,
     groupsByDepartment,
@@ -65,6 +68,9 @@ export default function PageToolbar({ showGroupPicker = true, showDate = true, s
       {children}
 
       <div className="toolbar-end">
+        {(pathname === '/' || pathname === '/week') && (
+          <ShareButton pathname={pathname} params={{ group, date }} title={`Расписание ${group}`} disabled={!group} />
+        )}
         {showDate && (
           <DateNav dateIso={date} onPrev={prevDate} onNext={nextDate} onPick={setDate} onToday={goToday} />
         )}
