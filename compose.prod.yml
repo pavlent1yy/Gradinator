@@ -38,6 +38,7 @@ services:
     volumes:
       - gradinator_schedule_files:/app/g-api/scheduleFiles
       - ./groups.cfg:/app/groups.cfg:ro
+      - ./bells.yaml:/app/bells.yaml:ro
     expose:
       - "9090"
     depends_on:

@@ -7,7 +7,8 @@ import PageToolbar from '../../components/PageToolbar';
 import * as api from '../../lib/api';
 import type { DictionaryKind, SearchHit, SearchType } from '../../lib/api';
 import LessonMeta from '../../components/LessonMeta';
-import SubjectText from '../../components/SubjectText';
+import SubjectText, { isCancelled } from '../../components/SubjectText';
+import LessonTime from '../../components/LessonTime';
 
 const TYPES: { value: SearchType; label: string; dictionary: DictionaryKind | null }[] = [
   { value: 'ANY', label: 'Везде', dictionary: null },
@@ -132,6 +133,7 @@ export default function SearchPage() {
                     {hit.group}
                   </button>
                   <div className="entry">
+                    {!isCancelled(hit.subjects) && <LessonTime timing={hit.timing} />}
                     <h3 className="subject">
                       <SubjectText subjects={hit.subjects} hasChanges={hit.hasChanges} />
                     </h3>

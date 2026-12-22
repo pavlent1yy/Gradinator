@@ -72,7 +72,8 @@ public class SearchService {
                         orEmpty(cell.subjects()),
                         orEmpty(cell.teachers()),
                         orEmpty(cell.rooms()),
-                        pair.hasChanges()
+                        pair.hasChanges(),
+                        cell.timing()
                 ));
             }
         }));

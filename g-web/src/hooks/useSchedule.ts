@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../lib/api';
-import { toIsoDate } from '../lib/date';
+import { toIsoDate, todayIso } from '../lib/date';
 import type { Schedule } from '../types/schedule';
 import { usePathname } from 'next/navigation';
 import { readScheduleSelection } from '../lib/schedule-link';
@@ -66,7 +66,7 @@ export default function useSchedule(
   const [groupsByDepartment, setGroupsByDepartment] = useState<Record<string, string[]>>({});
   const [departmentFilter, setDepartment] = useState<string | null>(null);
   const [group, setGroupState] = useState<string>('');
-  const [date, setDateState] = useState<string>(() => toIsoDate(new Date()));
+  const [date, setDateState] = useState('');
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,12 +85,12 @@ export default function useSchedule(
     if (initializedGroup.current) return;
     const selection = readScheduleSelection(window.location.search);
     const stored = selection.group ?? readStoredGroup();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (selection.date) setDateState(selection.date);
+    setDateState(selection.date ?? todayIso());
     setSelectionReady(true);
     if (stored) {
       initializedGroup.current = true;
       autoAppliedPreferred.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setGroupState(stored);
     }
   }, []);
@@ -238,7 +238,7 @@ export default function useSchedule(
   const setDate = useCallback((iso: string) => setDateState(iso), []);
   const prevDate = useCallback(() => setDateState((d) => stepStudyDay(d, -1)), []);
   const nextDate = useCallback(() => setDateState((d) => stepStudyDay(d, 1)), []);
-  const goToday = useCallback(() => setDateState(toIsoDate(new Date())), []);
+  const goToday = useCallback(() => setDateState(todayIso()), []);
 
   const refresh = useCallback(() => load(group, date), [load, group, date]);
 

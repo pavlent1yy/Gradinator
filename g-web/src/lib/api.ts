@@ -1,4 +1,4 @@
-import type { Schedule } from '../types/schedule';
+import type { Schedule, BellTiming } from '../types/schedule';
 import { offlineFetch, SAVED_AT_HEADER } from './offline';
 
 const API_BASE = '/api/core';
@@ -520,6 +520,7 @@ export function deleteAccount(): Promise<void> {
 export type SearchType = 'ANY' | 'TEACHER' | 'SUBJECT' | 'ROOM';
 
 export type SearchHit = {
+    timing?: BellTiming | null;
     group: string;
     pairNumber: number;
     subjects: string[];

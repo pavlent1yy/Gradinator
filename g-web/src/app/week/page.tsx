@@ -6,19 +6,20 @@ import { useScheduleContext } from '../providers/ScheduleProvider';
 import { useAuthContext } from '../providers/AuthProvider';
 import PageToolbar from '../../components/PageToolbar';
 import * as api from '../../lib/api';
-import { addDaysIso, formatDateShort, formatDayName, toIsoDate, weekStartIso, weekTypeLabel } from '../../lib/date';
+import { addDaysIso, formatDateShort, formatDayName, todayIso, weekStartIso, weekTypeLabel } from '../../lib/date';
 import { pickSlot } from '../../lib/schedule';
 import LessonMeta from '../../components/LessonMeta';
 import type { Absence, WeekDay } from '../../lib/api';
 import SubjectText, { isCancelled } from '../../components/SubjectText';
+import LessonTime from '../../components/LessonTime';
 
 const WORK_DAYS = 6;
 
 export default function WeekPage() {
   const { group, date, setDate } = useScheduleContext();
   const { user } = useAuthContext();
-  const weekStart = weekStartIso(date);
-  const weekEnd = addDaysIso(weekStart, WORK_DAYS - 1);
+  const weekStart = date ? weekStartIso(date) : '';
+  const weekEnd = weekStart ? addDaysIso(weekStart, WORK_DAYS - 1) : '';
   const key = group ? `${group}|${weekStart}` : null;
 
   const [loaded, setLoaded] = useState<{ key: string; days: WeekDay[] | null; error: string | null } | null>(null);
@@ -63,7 +64,7 @@ export default function WeekPage() {
 
   const current = loaded?.key === key ? loaded : null;
   const result = current?.days ?? null;
-  const today = toIsoDate(new Date());
+  const today = todayIso();
   const weekType = result?.find((d) => d.schedule?.weekType)?.schedule?.weekType;
 
   return (
@@ -122,6 +123,7 @@ export default function WeekPage() {
                   >
                     <span className="week-pair-num">{pair.pairNumber}</span>
                     <div>
+                      {!isCancelled(slot?.subjects) && <LessonTime timing={slot?.timing} />}
                       <div className="week-pair-subject">
                         <SubjectText subjects={slot?.subjects} hasChanges={pair.hasChanges} />
                         {absence && (

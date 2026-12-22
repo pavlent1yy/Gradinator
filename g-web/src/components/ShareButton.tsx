@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { scheduleLink } from '../lib/schedule-link';
 import styles from './ShareButton.module.css';
 
@@ -11,13 +11,17 @@ type Props = {
   disabled?: boolean;
 };
 
+const subscribe = () => () => {};
+
 export default function ShareButton({ pathname, params, title, disabled }: Props) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const [message, setMessage] = useState('');
   const [manualLink, setManualLink] = useState('');
   const [sharedSelection, setSharedSelection] = useState('');
   const selection = `${pathname}?${new URLSearchParams(params)}`;
 
   const share = async () => {
+    if (!hydrated || disabled) return;
     const url = scheduleLink(window.location.origin, pathname, params);
     setMessage('');
     setManualLink('');
@@ -41,7 +45,7 @@ export default function ShareButton({ pathname, params, title, disabled }: Props
 
   return (
     <div className={styles.share}>
-      <button type="button" className="icon-btn" aria-label="Поделиться расписанием" title="Поделиться" disabled={disabled} onClick={share}>
+      <button type="button" className="icon-btn" aria-label="Поделиться расписанием" title="Поделиться" disabled={!hydrated || disabled} onClick={share}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="18" cy="5" r="3" />
           <circle cx="6" cy="12" r="3" />

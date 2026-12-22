@@ -7,7 +7,9 @@ import PageToolbar from '../../components/PageToolbar';
 import Combo from '../../components/Combo';
 import ShareButton from '../../components/ShareButton';
 import LessonMeta from '../../components/LessonMeta';
-import SubjectText from '../../components/SubjectText';
+import SubjectText, { isCancelled } from '../../components/SubjectText';
+import LessonTime from '../../components/LessonTime';
+import DayTimeline from '../../components/DayTimeline';
 import { fetchDictionary, searchSchedule, type SearchHit } from '../../lib/api';
 import { addDaysIso, formatDateLong, formatDayName, weekStartIso } from '../../lib/date';
 import styles from './page.module.css';
@@ -109,10 +111,14 @@ export default function TeachersPage() {
             </header>
             {day.error && <div className="status-card status-card--error" role="alert">{day.error} <button type="button" className="btn btn-ghost btn-sm" onClick={retry}>Повторить</button></div>}
             {!day.error && !day.hits.length && <p className="week-empty">В загруженном расписании пары не найдены.</p>}
+            {!week && !day.error && <DayTimeline date={day.date} items={day.hits.map((hit) => ({
+              pairNumber: hit.pairNumber, timing: hit.timing, cancelled: isCancelled(hit.subjects),
+            }))} />}
             {day.hits.map((hit) => (
               <article key={`${hit.group}|${hit.pairNumber}`} className={`${week ? 'week-pair' : 'pair'}${hit.hasChanges ? ' pair--changed' : ''}`}>
                 <div className={week ? 'week-pair-num' : 'pair-num'}>{hit.pairNumber}</div>
                 <div className={week ? undefined : 'pair-body'}>
+                  {!isCancelled(hit.subjects) && <LessonTime timing={hit.timing} />}
                   <button type="button" className={`search-hit-group mono ${styles.group}`} onClick={() => {
                     setGroup(hit.group);
                     setDate(day.date);

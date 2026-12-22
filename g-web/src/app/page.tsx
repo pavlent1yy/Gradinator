@@ -7,6 +7,8 @@ import { pickSlot } from '../lib/schedule';
 import LessonMeta from '../components/LessonMeta';
 import PageToolbar from '../components/PageToolbar';
 import SubjectText, { isCancelled } from '../components/SubjectText';
+import LessonTime from '../components/LessonTime';
+import DayTimeline from '../components/DayTimeline';
 
 export default function Page() {
   const { schedule, loading, error, warning, date, nextDate } = useScheduleContext();
@@ -27,6 +29,9 @@ export default function Page() {
   return (
     <div className="page">
       <PageToolbar showRefresh />
+      {!loading && !error && !warning && <DayTimeline date={date} items={visiblePairs.map(({ pair, slot }) => ({
+        pairNumber: pair.pairNumber, timing: slot?.timing, cancelled: isCancelled(slot?.subjects),
+      }))} />}
       <section className="schedule" id="schedule" aria-label="Расписание">
         {warning && (
           <div className="status-card status-card--warn" role="status">
@@ -50,6 +55,7 @@ export default function Page() {
           <article key={pair.pairNumber} className={`pair${pair.hasChanges && !isCancelled(slot?.subjects) ? ' pair--changed' : ''}${isCancelled(slot?.subjects) ? ' pair--cancelled' : ''}`}>
             <div className="pair-num">{pair.pairNumber ?? '—'}</div>
             <div className="pair-body">
+              {!isCancelled(slot?.subjects) && <LessonTime timing={slot?.timing} />}
               <div className="entry">
                 <h3 className="subject">
                   <SubjectText subjects={slot?.subjects} hasChanges={pair.hasChanges} />

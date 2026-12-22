@@ -2,11 +2,19 @@ export type Teacher = string;
 export type Room = string;
 export type Subject = string;
 
+export type BellTiming = {
+  campus: string;
+  profile: string;
+  zone: string;
+  segments: { start: string; end: string }[];
+};
+
 export type Slot = {
   empty: boolean;
   rooms: Room[];
   subjects: Subject[];
   teachers: Teacher[];
+  timing?: BellTiming | null;
 };
 
 export type Pair = {

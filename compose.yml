@@ -43,6 +43,7 @@ services:
     volumes:
       - ./scheduleFiles:/app/g-api/scheduleFiles
       - ./groups.cfg:/app/groups.cfg
+      - ./bells.yaml:/app/bells.yaml:ro
 
     ports:
       - "9090:9090"

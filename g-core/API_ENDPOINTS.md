@@ -1,5 +1,13 @@
 # Все команды G-CORE
 
+В расписании поле `timing` передаётся внутри ячеек числителя/знаменателя.
+В результатах `/core/schedule/search` оно находится рядом с `subjects`, `teachers`, `rooms`
+и относится к активному варианту недели. Формат: `{ campus, profile, zone, segments: [{ start, end }] }`.
+Границы — абсолютные ISO 8601 timestamps; смещение может нормализоваться в UTC без изменения момента времени.
+Для отображения используется `zone`. При отсутствии достоверных звонков `timing` равно `null`.
+Описание правил: [`docs/bells.md`](../docs/bells.md).
+
+
 ### `GET` `/core/schedule/search`
 
 Параметры: `q`, `type` (`ANY`, `TEACHER`, `SUBJECT`, `ROOM`), `date` (`yyyy-MM-dd`).

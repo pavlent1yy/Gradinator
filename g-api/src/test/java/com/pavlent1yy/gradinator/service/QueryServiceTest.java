@@ -30,6 +30,9 @@ class QueryServiceTest {
     @Mock
     private WeekService weekService;
 
+    @Mock
+    private BellScheduleService bellScheduleService;
+
     @InjectMocks
     private QueryService service;
 

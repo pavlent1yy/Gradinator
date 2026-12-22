@@ -66,6 +66,18 @@ class SearchServiceTest {
     }
 
     @Test
+    void forwardsTimingOfTheActiveWeekVariantToTeacherResults() {
+        var timing = new com.pavlent1yy.gcore.dto.records.BellTiming("Ф", "f", "Europe/Moscow", List.of());
+        var active = new CellData(List.of("Физика"), List.of("Иванов И.И."), List.of("Ф101"), timing);
+        when(client.getAllSchedules(DAY)).thenReturn(Map.of("A",
+                new ScheduleResponse("A", "Понедельник", WeekType.DENOMINATOR, DAY,
+                        List.of(new PairResponse(1, empty(), active, false)))));
+
+        assertThat(service.search("Иванов И.И.", SearchType.TEACHER, DAY, true))
+                .singleElement().satisfies(hit -> assertThat(hit.timing()).isSameAs(timing));
+    }
+
+    @Test
     void findsTeacherAcrossGroupsUsingActiveWeekCell() {
         List<SearchHit> hits = service.search("иванов", SearchType.TEACHER, DAY);
 

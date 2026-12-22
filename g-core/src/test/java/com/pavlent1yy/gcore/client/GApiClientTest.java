@@ -55,6 +55,27 @@ class GApiClientTest {
     }
 
     @Test
+    void preservesBellTimesFromGApi() {
+        server.expect(requestTo(BASE + "/api/schedule?group=A&date=2026-12-21"))
+                .andRespond(withSuccess("""
+                        {"group":"A","day":"Понедельник","weekType":"NUMERATOR","date":"2026-12-21",
+                         "pairs":[{"pairNumber":2,"hasChanges":false,"denominator":null,
+                         "numerator":{"subjects":["Физика"],"teachers":[],"rooms":["М106"],
+                         "timing":{"campus":"М","profile":"am","zone":"Europe/Moscow","segments":[
+                         {"start":"2026-12-21T11:00:00+03:00","end":"2026-12-21T11:45:00+03:00"},
+                         {"start":"2026-12-21T12:25:00+03:00","end":"2026-12-21T13:10:00+03:00"}]}}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        var timing = client.getSchedule("A", LocalDate.of(2026, 12, 21)).pairs().get(0).numerator().timing();
+        assertThat(timing.campus()).isEqualTo("М");
+        assertThat(timing.segments()).hasSize(2);
+        assertThat(timing.segments().get(1).start().toInstant())
+                .isEqualTo(java.time.OffsetDateTime.parse("2026-12-21T12:25:00+03:00").toInstant());
+        assertThat(timing.zone()).isEqualTo("Europe/Moscow");
+        server.verify();
+    }
+
+    @Test
     void getsScheduleForGroupAndDate() {
         server.expect(requestTo(BASE + "/api/schedule?group=%D0%98%D0%A11-33&date=2026-10-05"))
                 .andExpect(method(HttpMethod.GET))

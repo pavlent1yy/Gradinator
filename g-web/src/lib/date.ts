@@ -2,6 +2,10 @@ const RU_DAYS = ['Воскресенье', 'Понедельник', 'Вторн
 const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const RU_MONTH_SHORT = ['янв.', 'фев.', 'мар.', 'апр.', 'май', 'июн.', 'июл.', 'авг.', 'сен.', 'окт.', 'ноя.', 'дек.'];
 
+export function todayIso(now = new Date()) {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 /** Local calendar date → YYYY-MM-DD (no UTC shift). */
 export function toIsoDate(d: Date) {
   const y = d.getFullYear();

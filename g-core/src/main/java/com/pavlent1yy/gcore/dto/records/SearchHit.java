@@ -8,5 +8,10 @@ public record SearchHit(
         List<String> subjects,
         List<String> teachers,
         List<String> rooms,
-        boolean hasChanges
-) {}
+        boolean hasChanges,
+        BellTiming timing
+) {
+    public SearchHit(String group, int pairNumber, List<String> subjects, List<String> teachers, List<String> rooms, boolean hasChanges) {
+        this(group, pairNumber, subjects, teachers, rooms, hasChanges, null);
+    }
+}

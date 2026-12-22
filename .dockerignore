@@ -14,3 +14,7 @@ private-info.properties
 **/private-info.properties
 
 .env
+
+.local
+g-api/src/main/java/com/pavlent1yy/gradinator/localhistory
+g-api/src/test/java/com/pavlent1yy/gradinator/localhistory

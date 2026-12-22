@@ -51,6 +51,9 @@ out/
 Thumbs.db
 
 # Local / generated project data
+/.local/
+/g-api/src/main/java/com/pavlent1yy/gradinator/localhistory/
+/g-api/src/test/java/com/pavlent1yy/gradinator/localhistory/
 postgres/
 scheduleFiles/
 .deploy.lock

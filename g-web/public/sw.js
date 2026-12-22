@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'gradinator-shell-v1';
-const FLIGHT_CACHE = 'gradinator-flight-v1';
+const SHELL_CACHE = 'gradinator-shell-v2';
+const FLIGHT_CACHE = 'gradinator-flight-v2';
 const PAGES = ['/', '/week', '/teachers', '/dates', '/search', '/rooms'];
 
 async function saveAsset(cache, input) {

@@ -23,6 +23,7 @@ public class QueryService {
     private final ScheduleSnapshotRepository snapshotRepository;
     private final ScheduleEntryRepository entryRepository;
     private final WeekService weekService;
+    private final BellScheduleService bellScheduleService;
 
     @Transactional(readOnly = true)
     public List<LocalDate> getAvailableDates(LocalDate from, LocalDate to) {
@@ -78,8 +79,8 @@ public class QueryService {
         List<PairResponse> pairs = entries.stream()
                 .map(e -> new PairResponse(
                         e.getPairNumber(),
-                        toCellData(e.getNumeratorSubjects(), e.getNumeratorTeachers(), e.getNumeratorRooms()),
-                        toCellData(e.getDenominatorSubjects(), e.getDenominatorTeachers(), e.getDenominatorRooms()),
+                        toCellData(group, date, e.getPairNumber(), e.getNumeratorSubjects(), e.getNumeratorTeachers(), e.getNumeratorRooms()),
+                        toCellData(group, date, e.getPairNumber(), e.getDenominatorSubjects(), e.getDenominatorTeachers(), e.getDenominatorRooms()),
                         e.isHasChanges()
                 ))
                 .toList();
@@ -92,12 +93,12 @@ public class QueryService {
         return new DayScheduleResponse(group, "Воскресенье", weekService.getWeekTypeByDate(date), date, List.of());
     }
 
-    private CellData toCellData(List<String> subjects, List<String> teachers, List<String> rooms) {
+    private CellData toCellData(String group, LocalDate date, int pairNumber, List<String> subjects, List<String> teachers, List<String> rooms) {
         List<String> s = new ArrayList<>(subjects);
         List<String> t = new ArrayList<>(teachers);
         List<String> r = new ArrayList<>(rooms);
 
         boolean allEmpty = s.isEmpty() && t.isEmpty() && r.isEmpty();
-        return allEmpty ? null : new CellData(s, t, r);
+        return allEmpty ? null : new CellData(s, t, r, bellScheduleService.resolve(group, date, pairNumber, r));
     }
 }
