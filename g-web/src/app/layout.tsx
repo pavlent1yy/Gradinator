@@ -1,9 +1,10 @@
 import '../styles/base.css';
 import '../styles/classic.css';
 import '../styles/modern.css';
+import '../styles/interface.css';
 import { AuthProvider } from './providers/AuthProvider';
 import { ScheduleProvider } from './providers/ScheduleProvider';
-import Header from '../components/Header';
+import Header, { MobileNav } from '../components/Header';
 import CookieNotice from '../components/CookieNotice';
 import OfflineNotice from '../components/OfflineNotice';
 import Link from 'next/link';
@@ -80,7 +81,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <div className="foot-left mono">
                     Неофициальный студенческий проект. Сверяйся с расписанием колледжа.
                   </div>
-                  <nav className="foot-links" aria-label="Документы">
+                  <nav className="foot-links" aria-label="Помощь и документы">
+                    <Link href="/help">А чё делать, куда жмать?</Link>
+                    <Link href="/help#developer">Связаться с разработчиком</Link>
+                    <a href="https://github.com/pavlent1yy/Gradinator/issues/new">Сообщить об ошибке</a>
                     <a href="https://ygk.edu.yar.ru/pages/rasp/26-27/zvonki/raspisanie_zvonkov_korpus_-_a__b__v__m.PDF">Расписание звонков (корпуса А, Б, В, М)</a>
                     <Link href="/privacy">Конфиденциальность</Link>
                     <Link href="/consent">Согласие на ПДн</Link>
@@ -91,6 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </footer>
               </div>
             </div>
+            <MobileNav />
             <CookieNotice />
           </ScheduleProvider>
         </AuthProvider>

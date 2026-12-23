@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,12 +61,18 @@ public class SearchService {
         SearchType searchType = type == null ? SearchType.ANY : type;
         List<SearchHit> hits = new ArrayList<>();
 
-        allSchedules(date).forEach((group, schedule) -> pairs(schedule).forEach(pair -> {
+        var schedules = allSchedules(date);
+        boolean exact = exactTeacher && searchType == SearchType.TEACHER;
+        boolean byName = (searchType == SearchType.TEACHER || searchType == SearchType.ANY)
+                && TeacherNames.fullName(needle);
+        Set<String> teacherKeys = byName ? teacherKeys(needle, schedules.values())
+                : exact ? Set.of(TeacherNames.key(needle)) : Set.of();
+
+        schedules.forEach((group, schedule) -> pairs(schedule).forEach(pair -> {
             CellData cell = ScheduleCells.activeCell(pair, schedule.weekType());
-            boolean exact = exactTeacher && searchType == SearchType.TEACHER;
-            if (cell != null && (exact
-                    ? orEmpty(cell.teachers()).stream().anyMatch(teacher -> normalize(teacher).equals(needle))
-                    : matches(cell, needle, searchType))) {
+            if (cell != null && ((!exact && matches(cell, needle, searchType))
+                    || (!teacherKeys.isEmpty() && orEmpty(cell.teachers()).stream()
+                    .map(TeacherNames::key).anyMatch(teacherKeys::contains)))) {
                 hits.add(new SearchHit(
                         group,
                         pair.pairNumber(),
@@ -114,8 +121,18 @@ public class SearchService {
                 .toList();
     }
 
+    private Set<String> teacherKeys(String needle, Collection<ScheduleResponse> schedules) {
+        Set<String> names = new HashSet<>(dictionary("teacherNames", gApiClient::getTeachers));
+        schedules.forEach(schedule -> pairs(schedule).forEach(pair -> {
+            CellData cell = ScheduleCells.activeCell(pair, schedule.weekType());
+            if (cell != null) names.addAll(orEmpty(cell.teachers()));
+        }));
+        return TeacherNames.matchingKeys(needle, names);
+    }
+
     public List<String> teachers() {
-        return dictionary("teachers", gApiClient::getTeachers);
+        var names = dictionary("teacherNames", gApiClient::getTeachers);
+        return cleanDictionary(TeacherNames.aliases(names).values());
     }
 
     public List<String> subjects() {
@@ -167,7 +184,7 @@ public class SearchService {
         return orEmpty(values).stream().anyMatch(value -> normalize(value).contains(needle));
     }
 
-    private static String normalize(String value) {
+    static String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT).replace('ё', 'е').replaceAll("\\s+", " ");
     }
 

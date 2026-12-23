@@ -6,17 +6,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthContext } from '../app/providers/AuthProvider';
 import { useScheduleContext } from '../app/providers/ScheduleProvider';
 import { fetchCurrentWeekType } from '../lib/api';
+import { restoreTheme } from '../lib/theme';
+import DisplayOptions from './DisplayOptions';
 import ThemeSwitcher from './ThemeSwitcher';
 import { formatDateLong, formatDayName, weekTypeLabel } from '../lib/date';
 
 const SECTIONS = [
-  { href: '/', label: 'Расписание' },
-  { href: '/week', label: 'Неделя' },
-  { href: '/teachers', label: 'Преподавателям' },
+  { href: '/', label: 'Расписание', short: 'День', icon: 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15h4' },
+  { href: '/week', label: 'Неделя', short: 'Неделя', icon: 'M3 5h18v15H3z M9 5v15m6-15v15M3 10h18' },
+  { href: '/teachers', label: 'Преподавателям', short: 'Преподы', icon: 'M3 4h18v12h-8M8 20v-3a4 4 0 0 0-8 0v3M4 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M10 13l5-5' },
   { href: '/dates', label: 'Даты' },
-  { href: '/search', label: 'Поиск' },
+  { href: '/search', label: 'Поиск', short: 'Поиск', icon: 'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6' },
   { href: '/rooms', label: 'Аудитории' },
-  { href: '/absences', label: 'Пропуски' },
+  { href: '/absences', label: 'Пропуски', short: 'Пропуски', icon: 'M5 4h14v17H5z M9 3h6v4H9z M9 11l6 6m0-6-6 6' },
+  { href: '/help', label: 'Помощь' },
 ];
 
 function initialsFromEmail(email: string) {
@@ -33,7 +36,9 @@ export default function Header() {
   const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const menuOpen = menuOpenAt === pathname;
-  const currentSection = SECTIONS.find((s) => s.href === pathname)?.label ?? 'Разделы';
+  const currentSection = SECTIONS.find((s) => !s.short && s.href === pathname)?.label ?? 'Ещё';
+
+  useEffect(restoreTheme, []);
 
   useEffect(() => {
     fetchCurrentWeekType().then(setCurrentWeekType);
@@ -93,7 +98,7 @@ export default function Header() {
         </button>
         <nav className="main-nav" id="main-nav" aria-label="Основная навигация">
           {SECTIONS.map((s) => (
-            <Link key={s.href} href={s.href} className={`nav-link${pathname === s.href ? ' is-active' : ''}`} onClick={() => setMenuOpenAt(null)}>
+            <Link key={s.href} href={s.href} className={`nav-link${s.short ? ' mobile-primary' : ''}${pathname === s.href ? ' is-active' : ''}`} onClick={() => setMenuOpenAt(null)}>
               {s.label}
             </Link>
           ))}
@@ -101,6 +106,7 @@ export default function Header() {
       </div>
 
       <div className="mast-user">
+        <DisplayOptions />
         <ThemeSwitcher />
         {!initializing && !user && (
           <>
@@ -127,5 +133,38 @@ export default function Header() {
         )}
       </div>
     </header>
+  );
+}
+
+export function MobileNav() {
+  const pathname = usePathname();
+  const bar = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = bar.current!;
+    let previous = window.scrollY;
+    nav.classList.remove('is-retracted');
+    const scroll = () => {
+      const y = Math.max(0, window.scrollY);
+      if (y > 8 && Math.abs(y - previous) < 8) return;
+      nav.classList.toggle('is-retracted', y > 60 && y > previous);
+      previous = y;
+    };
+    window.addEventListener('scroll', scroll, { passive: true });
+    return () => window.removeEventListener('scroll', scroll);
+  }, [pathname]);
+
+  return (
+    <nav ref={bar} className="mobile-nav" aria-label="Быстрый переход">
+      <button type="button" aria-label="Показать навигацию" onClick={() => bar.current?.classList.remove('is-retracted')} />
+      {SECTIONS.filter((s) => s.short).map(({ href, label, short, icon }) => (
+        <Link key={href} href={href} aria-label={label} aria-current={pathname === href ? 'page' : undefined}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={icon} />
+          </svg>
+          {short}
+        </Link>
+      ))}
+    </nav>
   );
 }

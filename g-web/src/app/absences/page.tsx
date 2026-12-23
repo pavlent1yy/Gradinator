@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../../components/Skeleton';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthContext } from '../providers/AuthProvider';
@@ -182,7 +184,7 @@ export default function AbsencesPage() {
   }
 
   if (initializing) {
-    return <div className="status-card" role="status">Загрузка…</div>;
+    return <Skeleton />;
   }
 
   if (!user) {
@@ -231,6 +233,8 @@ export default function AbsencesPage() {
             <div className="status-card">Будущие даты отметить нельзя.</div>
           ) : dayOff && dayAbsences.length === 0 ? (
             <div className="status-card">Воскресенье, пар нет.</div>
+          ) : scheduleKey && !scheduleLoaded ? (
+            <Skeleton />
           ) : (
             <>
               {scheduleMissing && (

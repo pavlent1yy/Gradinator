@@ -121,4 +121,24 @@ class SearchServiceTest {
         assertThat(SearchService.cleanDictionary(List.of(".", "", "Иванов  И.И.", "иванов и.и.", "А201")))
                 .containsExactly("А201", "Иванов И.И.");
     }
+
+    @Test
+    void combinesUniqueSpellingVariantsInDictionaryAndSchedule() {
+        when(client.getTeachers()).thenReturn(List.of("Неделянва Н.А", "Неделяева НА", "Неделяева Н.А.", "Неделяева Н.В."));
+        assertThat(service.teachers()).containsExactly("Неделяева Н.А.", "Неделяева Н.В.");
+        when(client.getAllSchedules(DAY)).thenReturn(Map.of("A",
+                new ScheduleResponse("A", "Понедельник", WeekType.NUMERATOR, DAY, List.of(
+                        new PairResponse(1, cell("Физика", "Неделянва Н.А", "101"), empty(), false),
+                        new PairResponse(2, cell("Физика", "Неделяева Н.В.", "102"), empty(), false)))));
+        assertThat(service.search("Неделяева Н А", SearchType.TEACHER, DAY, true))
+                .extracting(SearchHit::pairNumber).containsExactly(1);
+    }
+
+    @Test
+    void keepsAmbiguousAndShortSurnamesSeparate() {
+        var names = List.of("Неделяева Н.А.", "Неделянва НА", "Неделяева Н.В.", "Неделяхва Н.А.", "Иванов ИИ", "Иванова ИИ", "Иванин ИИ");
+        assertThat(TeacherNames.aliases(names).values()).containsExactlyInAnyOrderElementsOf(names);
+        assertThat(TeacherNames.matchingKeys("Неделяева Н.А.", names)).containsExactly("неделяева на");
+        assertThat(TeacherNames.matchingKeys("Иванов ИИ", names)).containsExactly("иванов ии");
+    }
 }

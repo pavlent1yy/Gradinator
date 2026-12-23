@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../../components/Skeleton';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useScheduleContext } from '../providers/ScheduleProvider';
@@ -97,15 +99,17 @@ export default function TeachersPage() {
         </div>}
         <ShareButton pathname="/teachers" params={{ teacher, date, view: week ? 'week' : 'day' }} title={`Расписание: ${teacher}`} disabled={!teacher} />
       </PageToolbar>
-      <h1>Расписание преподавателя</h1>
-      {teacher && <h2>{teacher}</h2>}
+      <header className="section-title">
+        <span>Преподавателям · {week ? 'Неделя' : 'День'}</span>
+        <h1>{teacher || 'Расписание преподавателя'}</h1>
+      </header>
       {dictionaryError && <div className="status-card status-card--error" role="alert">Не удалось загрузить список преподавателей. <button type="button" className="btn btn-ghost btn-sm" onClick={retry}>Повторить</button></div>}
-      {!teacher && <div className="status-card">Выбери преподавателя, чтобы увидеть его пары во всех группах.</div>}
-      {teacher && !current && <div className="status-card" role="status">Загрузка…</div>}
+      {!teacher && <div className="status-card page-hint">Начни вводить фамилию в поле сверху. Здесь появятся пары всех групп.</div>}
+      {teacher && !current && <Skeleton grid={week} />}
       <div className={week ? 'week-grid' : 'schedule'}>
         {current?.map((day) => (
-          <section key={day.date} className={week ? 'week-day' : undefined}>
-            <header className={week ? 'week-day-head' : undefined}>
+          <section key={day.date} className={week ? 'week-day' : styles.list}>
+            <header className={week ? 'week-day-head' : styles.day}>
               <span>{formatDayName(day.date)}</span>{' '}
               <time dateTime={day.date}>{formatDateLong(day.date)}</time>
             </header>
@@ -117,8 +121,8 @@ export default function TeachersPage() {
             {day.hits.map((hit) => (
               <article key={`${hit.group}|${hit.pairNumber}`} className={`${week ? 'week-pair' : 'pair'}${hit.hasChanges ? ' pair--changed' : ''}`}>
                 <div className={week ? 'week-pair-num' : 'pair-num'}>{hit.pairNumber}</div>
+                {!week && !isCancelled(hit.subjects) && <LessonTime vertical timing={hit.timing} />}
                 <div className={week ? undefined : 'pair-body'}>
-                  {!isCancelled(hit.subjects) && <LessonTime timing={hit.timing} />}
                   <button type="button" className={`search-hit-group mono ${styles.group}`} onClick={() => {
                     setGroup(hit.group);
                     setDate(day.date);
@@ -126,6 +130,7 @@ export default function TeachersPage() {
                   }} title="Открыть расписание группы">{hit.group}</button>
                   <div className={week ? 'week-pair-subject' : 'subject'}><SubjectText subjects={hit.subjects} hasChanges={hit.hasChanges} /></div>
                   <LessonMeta rooms={hit.rooms} teachers={hit.teachers} week={week} />
+                  {week && !isCancelled(hit.subjects) && <LessonTime timing={hit.timing} />}
                 </div>
               </article>
             ))}

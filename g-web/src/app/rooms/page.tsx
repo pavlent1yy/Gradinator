@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../../components/Skeleton';
+
 import { useEffect, useState } from 'react';
 import { useScheduleContext } from '../providers/ScheduleProvider';
 import PageToolbar from '../../components/PageToolbar';
@@ -50,7 +52,7 @@ export default function RoomsPage() {
       </PageToolbar>
 
       {dayOff && <div className="status-card">Воскресенье, пар нет.</div>}
-      {!dayOff && !current && <div className="status-card" role="status">Загрузка…</div>}
+      {!dayOff && !current && <Skeleton grid />}
       {current?.error && <div className="status-card status-card--error" role="alert">Ошибка: {current.error}</div>}
       {current?.rooms && pairs.length === 0 && <div className="status-card">Нет данных на этот день.</div>}
 

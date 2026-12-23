@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../../components/Skeleton';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useScheduleContext } from '../providers/ScheduleProvider';
@@ -108,7 +110,7 @@ export default function SearchPage() {
           Введи хотя бы {MIN_QUERY} символа: поиск идёт по расписанию всех групп на выбранный день.
         </div>
       )}
-      {key && !current && <div className="status-card" role="status">Ищем…</div>}
+      {key && !current && <Skeleton />}
       {current?.error && <div className="status-card status-card--error" role="alert">Ошибка: {current.error}</div>}
       {current?.hits && current.hits.length === 0 && (
         <div className="status-card">Ничего не найдено. Попробуй другую дату или часть слова.</div>
@@ -133,11 +135,11 @@ export default function SearchPage() {
                     {hit.group}
                   </button>
                   <div className="entry">
-                    {!isCancelled(hit.subjects) && <LessonTime timing={hit.timing} />}
                     <h3 className="subject">
                       <SubjectText subjects={hit.subjects} hasChanges={hit.hasChanges} />
                     </h3>
                     <LessonMeta rooms={hit.rooms} teachers={hit.teachers} />
+                    {!isCancelled(hit.subjects) && <LessonTime timing={hit.timing} />}
                   </div>
                 </div>
               ))}

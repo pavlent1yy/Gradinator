@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../../components/Skeleton';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useScheduleContext } from '../providers/ScheduleProvider';
@@ -82,7 +84,7 @@ export default function WeekPage() {
       </PageToolbar>
 
       {!group && <div className="status-card">Выбери группу, чтобы увидеть неделю.</div>}
-      {group && !current && <div className="status-card" role="status">Загрузка…</div>}
+      {group && !current && <Skeleton grid />}
       {current?.error && <div className="status-card status-card--error" role="alert">Ошибка: {current.error}</div>}
 
       {result && (
@@ -123,7 +125,6 @@ export default function WeekPage() {
                   >
                     <span className="week-pair-num">{pair.pairNumber}</span>
                     <div>
-                      {!isCancelled(slot?.subjects) && <LessonTime timing={slot?.timing} />}
                       <div className="week-pair-subject">
                         <SubjectText subjects={slot?.subjects} hasChanges={pair.hasChanges} />
                         {absence && (
@@ -133,6 +134,7 @@ export default function WeekPage() {
                         )}
                       </div>
                       <LessonMeta rooms={slot?.rooms} teachers={slot?.teachers} week />
+                      {!isCancelled(slot?.subjects) && <LessonTime timing={slot?.timing} />}
                     </div>
                   </div>
                   );

@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../../components/Skeleton';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PageToolbar from '../../components/PageToolbar';
@@ -39,9 +41,11 @@ export default function DatesPage() {
   return (
     <div className="page">
       <PageToolbar showDate={false} />
-      <h1>Доступные даты</h1>
-      <p>Сохранённое расписание за последние 90 дней и на 30 дней вперёд. Выбери дату, чтобы открыть день для своей группы.</p>
-      <p>Список общий для всех групп. На отдельную дату расписания твоей группы может не быть.</p>
+      <header className="section-title">
+        <span>Даты · Все группы</span>
+        <h1>{group ? `Расписание ${group}` : 'Архив расписания'}</h1>
+        <p className="page-hint">Здесь собраны даты за последние 90 дней и на 30 дней вперёд. Выбери день, чтобы проверить, есть ли пары у твоей группы.</p>
+      </header>
       {!group && <div className="status-card">Сначала выбери группу.</div>}
       {error ? (
         <div className="status-card status-card--error" role="alert">
@@ -49,7 +53,7 @@ export default function DatesPage() {
           <button type="button" className="btn btn-ghost btn-sm" onClick={retry}>Попробовать ещё раз</button>
         </div>
       ) : dates === null ? (
-        <div className="status-card" role="status">Загрузка дат…</div>
+        <Skeleton grid />
       ) : dates.length === 0 ? (
         <div className="status-card">Сохранённых дат пока нет. Загляни позже.</div>
       ) : (
@@ -59,6 +63,7 @@ export default function DatesPage() {
               key={value}
               type="button"
               className={`btn ${value === date ? 'btn-primary' : 'btn-ghost'} ${styles.date}`}
+              aria-current={value === date ? 'date' : undefined}
               disabled={!group}
               onClick={() => openDate(value)}
               aria-label={`Открыть расписание ${group}: ${formatDateLong(value)}`}

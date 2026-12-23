@@ -1,5 +1,7 @@
 'use client';
 
+import Skeleton from '../components/Skeleton';
+
 import { useMemo } from 'react';
 import { useScheduleContext } from './providers/ScheduleProvider';
 import { isDayOff, weekTypeLabel } from '../lib/date';
@@ -46,16 +48,14 @@ export default function Page() {
         )}
 
         {!schedule && !error && !warning && (
-          <div className="status-card" role="status">
-            {loading ? 'Загрузка…' : 'Нет данных'}
-          </div>
+          loading || !date ? <Skeleton /> : <div className="status-card" role="status">Нет данных</div>
         )}
 
         {visiblePairs.map(({ pair, slot }) => (
           <article key={pair.pairNumber} className={`pair${pair.hasChanges && !isCancelled(slot?.subjects) ? ' pair--changed' : ''}${isCancelled(slot?.subjects) ? ' pair--cancelled' : ''}`}>
             <div className="pair-num">{pair.pairNumber ?? '—'}</div>
+            {!isCancelled(slot?.subjects) && <LessonTime vertical timing={slot?.timing} />}
             <div className="pair-body">
-              {!isCancelled(slot?.subjects) && <LessonTime timing={slot?.timing} />}
               <div className="entry">
                 <h3 className="subject">
                   <SubjectText subjects={slot?.subjects} hasChanges={pair.hasChanges} />
