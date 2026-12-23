@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import Link from 'next/link';
+import useTimelineOptions from '../hooks/useTimelineOptions';
 import ThemeSwitcher from './ThemeSwitcher';
 
 const options = [
@@ -13,10 +14,12 @@ const options = [
 ];
 
 export default function DisplayOptions() {
+  const { options: timeline, save } = useTimelineOptions();
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    for (const input of dialog.current!.querySelectorAll('input')) {
+    for (const input of dialog.current!.querySelectorAll<HTMLInputElement>('input[data-visibility]')) {
       try { input.checked = localStorage.getItem('gradinator.hide.' + input.name) !== '1'; } catch {}
       document.documentElement.classList.toggle('hide-' + input.name, !input.checked);
     }
@@ -29,12 +32,12 @@ export default function DisplayOptions() {
           <path d="M3 7h4m4 0h10M3 17h10m4 0h4" /><circle cx="9" cy="7" r="2" /><circle cx="15" cy="17" r="2" />
         </svg>
       </button>
-      <dialog ref={dialog} className="display-options" aria-labelledby="options-title">
-        <h2 id="options-title">Настроить интерфейс</h2>
-        <div className="mobile-theme"><ThemeSwitcher /></div>
+      <dialog ref={dialog} className="display-options" aria-labelledby={titleId}>
+        <h2 id={titleId}>Настроить интерфейс</h2>
+        <div className="settings-theme"><ThemeSwitcher /></div>
         {options.map(([name, label]) => (
           <label key={name}>
-            <input type="checkbox" name={name} defaultChecked onChange={(event) => {
+            <input type="checkbox" data-visibility="" name={name} defaultChecked onChange={(event) => {
               const hidden = !event.currentTarget.checked;
               document.documentElement.classList.toggle('hide-' + name, hidden);
               try { localStorage.setItem('gradinator.hide.' + name, hidden ? '1' : '0'); } catch {}
@@ -42,6 +45,21 @@ export default function DisplayOptions() {
             {label}
           </label>
         ))}
+        <fieldset className="timeline-options">
+          <legend>Шкала дня</legend>
+          <label><input type="checkbox" checked={timeline.showFree} onChange={(event) => save({ ...timeline, showFree: event.target.checked })} />Время до и после учёбы</label>
+          <div className="timeline-bounds">
+            <label>С <input type="time" required value={timeline.start} max={timeline.end} onChange={(event) => {
+              const start = event.target.value;
+              if (start && start < timeline.end) save({ ...timeline, start });
+            }} /></label>
+            <label>До <input type="time" required value={timeline.end} min={timeline.start} onChange={(event) => {
+              const end = event.target.value;
+              if (end && end > timeline.start) save({ ...timeline, end });
+            }} /></label>
+          </div>
+          <small>Без времени вне учёбы шкала идёт от первой до последней пары в выбранных границах.</small>
+        </fieldset>
         <p>Настройки сохраняются на этом устройстве.</p>
         <Link href="/help" onClick={() => dialog.current?.close()}>Как пользоваться сайтом</Link>
         <form method="dialog"><button className="btn btn-primary">Готово</button></form>

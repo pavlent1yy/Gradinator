@@ -57,3 +57,26 @@ test('unknown times remain explicitly incomplete', () => {
   assert.equal(model.hasLessons, false);
   assert.equal(model.lessonMinutes, 0);
 });
+
+
+test('custom bounds clip lessons and keep totals within the selected window', () => {
+  const model = dayTrack(date, [item(1, [['09:20', '10:50']])], { start: '10:00', end: '12:00', showFree: true });
+  assert.equal(model.start, Date.parse(at('10:00')));
+  assert.equal(model.end, Date.parse(at('12:00')));
+  assert.equal(model.lessonMinutes, 50);
+  assert.equal(model.freeMinutes, 70);
+});
+
+test('hiding free time trims margins and preserves internal breaks', () => {
+  const model = dayTrack(date, [item(2, [['11:00', '11:45'], ['12:25', '13:10']])], { start: '08:00', end: '21:00', showFree: false });
+  assert.equal(model.start, Date.parse(at('11:00')));
+  assert.equal(model.end, Date.parse(at('13:10')));
+  assert.equal(model.freeMinutes, 0);
+  assert.equal(model.breakMinutes, 40);
+  assert.deepEqual(model.slices.map(s => s.kind), ['lesson', 'break', 'lesson']);
+});
+
+test('reversed or equal bounds are rejected', () => {
+  assert.equal(dayTrack(date, [], { start: '21:00', end: '08:00', showFree: true }), null);
+  assert.equal(dayTrack(date, [], { start: '08:00', end: '08:00', showFree: false }), null);
+});

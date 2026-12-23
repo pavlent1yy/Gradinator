@@ -123,3 +123,68 @@
 .mobile-menu nav { display: grid; gap: 4px; }
 .mobile-menu a { color: inherit; text-decoration: none; padding: 14px 10px; border-radius: 8px; }
 .mobile-menu a[aria-current], .mobile-menu a:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+.account-controls { display: flex; align-items: center; gap: 8px; }
+.account-link { display: inline-flex; align-items: center; gap: 7px; color: var(--ui-ink); text-decoration: none; padding: 10px 8px; font-size: 13px; white-space: nowrap; }
+:root[data-theme] .account-controls .icon-btn { display: inline-flex; width: auto; gap: 7px; padding: 8px; height: 40px; min-height: 40px; border: 0; border-radius: 8px; box-shadow: none; background: transparent; font-size: 13px; }
+.settings-theme { margin: 12px 0 18px; }
+.toolbar-account { margin-left: auto; }
+@media (min-width: 541px) {
+  :root[data-theme] .masthead { gap: 8px 14px; margin-bottom: 0; padding-bottom: 6px; }
+  :root[data-theme] .page-main { padding-top: 0; }
+  :root[data-theme] .masthead .mast-user { display: flex; margin-left: 0; }
+  .desktop-primary { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+  :root[data-theme] .masthead .nav-wrap { display: block; position: relative; order: initial; width: auto; margin-left: 0; }
+  :root[data-theme] .masthead .nav-burger { display: flex; align-items: center; gap: 4px; border: 0; padding: 7px 10px; color: var(--ui-ink); background: transparent; cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 600; }
+  :root[data-theme] .masthead .main-nav { display: none; position: absolute; right: 0; top: calc(100% + 6px); width: max-content; min-width: 180px; padding: 6px; flex-direction: column; align-items: stretch; background: var(--ui-paper); border: 1px solid var(--ui-line); border-radius: 10px; box-shadow: 0 8px 24px #0002; }
+  :root[data-theme] .masthead .nav-wrap.is-open .main-nav { display: flex; }
+  :root[data-theme] .masthead .main-nav .nav-link { flex: none; text-align: left; }
+  :root[data-theme] .page-toolbar { gap: 10px 14px; }
+  :root[data-theme] .page-toolbar .toolbar-end { flex-wrap: wrap; min-width: 0; }
+  :root[data-theme] .page-toolbar .updated-stamp { font-size: 12px; }
+}
+@media (max-width: 540px) {
+  .desktop-primary, .toolbar-account, .settings-label { display: none; }
+}
+
+:root[data-theme] .account-controls .icon-btn, .account-link { width: 40px; height: 40px; padding: 0; justify-content: center; flex-shrink: 0; }
+.account-link { border-radius: 8px; }
+.account-link:hover, :root[data-theme] .account-controls .icon-btn:hover { background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
+@media (min-width: 541px) {
+  :root[data-theme] .masthead { align-items: center; }
+  :root[data-theme] .masthead.has-toolbar { border-bottom: 0; }
+  :root[data-theme] .masthead.has-toolbar + .page-main .page-toolbar { margin-top: 0; }
+}
+
+:root[data-theme] .account-controls .icon-btn {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid var(--ui-line);
+  border-radius: 50%;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ui-ink) 12%, transparent);
+}
+.account-controls .user-badge { text-decoration: none; }
+@media (min-width: 881px) {
+  :root[data-theme] .account-controls .user-badge-text { display: flex; }
+}
+
+@media (min-width: 541px) {
+  :root[data-theme] .masthead { padding: 10px 12px; background: var(--ui-paper); border: 1px solid var(--ui-line); border-radius: 12px; margin-bottom: 6px; box-shadow: 0 2px 6px #0000000a; }
+  :root[data-theme="classic"] .masthead { border-radius: 4px; box-shadow: 2px 3px 0 rgba(34,49,74,.05); }
+}
+.timeline-options { margin: 18px 0 12px; padding: 10px; border: 1px solid var(--ui-line); border-radius: 8px; }
+.timeline-options legend { font-weight: 600; }
+.timeline-bounds { display: flex; gap: 12px; flex-wrap: wrap; }
+.display-options .timeline-bounds label { flex: 1; display: grid; gap: 4px; }
+.display-options .timeline-bounds input { width: 100%; height: 40px; padding: 6px; font: inherit; color: var(--ui-ink); background: var(--ui-paper); border: 1px solid var(--ui-line); border-radius: 6px; }
+.timeline-options small { display: block; margin-top: 10px; opacity: .75; line-height: 1.4; }
+
+@media (min-width: 541px) {
+  :root[data-theme] .masthead .nav-burger:hover,
+  :root[data-theme] .masthead .nav-burger[aria-expanded="true"] { background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
+  :root[data-theme] .masthead .nav-burger .chev { transition: transform .18s ease; }
+  :root[data-theme] .masthead .nav-wrap.is-open .nav-burger .chev { transform: rotate(180deg); }
+}

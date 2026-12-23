@@ -1,14 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { useAuthContext } from '../app/providers/AuthProvider';
 import { useScheduleContext } from '../app/providers/ScheduleProvider';
 import { fetchCurrentWeekType } from '../lib/api';
 import { restoreTheme } from '../lib/theme';
-import DisplayOptions from './DisplayOptions';
-import ThemeSwitcher from './ThemeSwitcher';
+import AccountControls from './AccountControls';
 import { formatDateLong, formatDayName, weekTypeLabel } from '../lib/date';
 
 const SECTIONS = [
@@ -22,21 +20,14 @@ const SECTIONS = [
   { href: '/help', label: 'Помощь' },
 ];
 
-function initialsFromEmail(email: string) {
-  const name = email.split('@')[0] || email;
-  return name.slice(0, 2).toUpperCase();
-}
-
 export default function Header() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, initializing } = useAuthContext();
   const { date, schedule } = useScheduleContext();
   const [currentWeekType, setCurrentWeekType] = useState<string | null>(null);
   const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const menuOpen = menuOpenAt === pathname;
-  const currentSection = SECTIONS.find((s) => !s.short && s.href === pathname)?.label ?? 'Ещё';
+  const secondaryActive = SECTIONS.some((s) => !['/', '/week', '/teachers', '/search'].includes(s.href) && s.href === pathname);
 
   useEffect(restoreTheme, []);
 
@@ -62,14 +53,8 @@ export default function Header() {
 
   const weekLabel = weekTypeLabel(pathname === '/' ? (schedule?.weekType ?? currentWeekType) : currentWeekType);
 
-  const navLink = (href: string, label: string) => (
-    <Link href={href} className={`nav-link${pathname === href ? ' is-active' : ''}`}>
-      {label}
-    </Link>
-  );
-
   return (
-    <header className="masthead">
+    <header className={`masthead${['/', '/week', '/teachers', '/dates', '/search', '/rooms'].includes(pathname) ? ' has-toolbar' : ''}`}>
       <span className="clamp-rivet clamp-rivet--left" aria-hidden="true" />
       <span className="clamp-rivet clamp-rivet--right" aria-hidden="true" />
       <span className="clamp-spring" aria-hidden="true" />
@@ -83,21 +68,26 @@ export default function Header() {
         {weekLabel !== '—' && <div className="week-badge" title="Тип текущей недели">{weekLabel}</div>}
       </div>
 
+      <nav className="desktop-primary" aria-label="Основные разделы">
+        {SECTIONS.filter((s) => ['/', '/week', '/teachers', '/search'].includes(s.href)).map(({ href, label }) => (
+          <Link key={href} href={href} className={`nav-link${pathname === href ? ' is-active' : ''}`}>{label}</Link>
+        ))}
+      </nav>
       <div className={`nav-wrap${menuOpen ? ' is-open' : ''}`} ref={navRef}>
         <button
           type="button"
-          className="nav-burger"
+          className={`nav-burger nav-link${secondaryActive ? ' is-active' : ''}`}
           aria-expanded={menuOpen}
           aria-controls="main-nav"
           onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
         >
-          <span>{currentSection}</span>
+          <span>Ещё</span>
           <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m9 6 6 6-6 6" />
+            <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
         <nav className="main-nav" id="main-nav" aria-label="Основная навигация">
-          {SECTIONS.map((s) => (
+          {SECTIONS.filter((s) => !['/', '/week', '/teachers', '/search'].includes(s.href)).map((s) => (
             <Link key={s.href} href={s.href} className={`nav-link${s.short ? ' mobile-primary' : ''}${pathname === s.href ? ' is-active' : ''}`} onClick={() => setMenuOpenAt(null)}>
               {s.label}
             </Link>
@@ -105,33 +95,7 @@ export default function Header() {
         </nav>
       </div>
 
-      <div className="mast-user">
-        <DisplayOptions />
-        <ThemeSwitcher />
-        {!initializing && !user && (
-          <>
-            {navLink('/login', 'Вход')}
-            <Link href="/register" className="btn btn-primary btn-sm">Регистрация</Link>
-          </>
-        )}
-
-        {!initializing && user && (
-          <>
-            <button
-              type="button"
-              className={`user-badge${pathname === '/absences' ? ' is-active' : ''}`}
-              onClick={() => router.push('/absences#profile')}
-              title="Профиль и пропуски"
-            >
-              <span className="user-avatar">{initialsFromEmail(user.email)}</span>
-              <span className="user-badge-text">
-                <span className="user-badge-email">{user.email}</span>
-                <span className="user-badge-group">{user.group ?? 'без группы'}</span>
-              </span>
-            </button>
-          </>
-        )}
-      </div>
+      <div className="mast-user"><AccountControls /></div>
     </header>
   );
 }

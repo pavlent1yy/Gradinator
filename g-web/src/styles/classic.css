@@ -185,7 +185,10 @@
   }
   .mast-user{ margin-left:auto; display:flex; align-items:center; gap:8px; min-width:0; }
   .btn-sm{ padding:7px 10px; min-height:36px; font-size:13px; white-space:nowrap; text-decoration:none; display:inline-flex; align-items:center; }
-  .masthead .date-stamp{ display:none; }
+  .masthead .date-stamp{ display:flex; flex-direction:column; gap:3px; }
+  .masthead .mast-date{ display:flex; align-items:center; gap:10px; }
+  .masthead .date-stamp .day{ font-size:13px; font-weight:600; }
+  .masthead .date-stamp .date{ font-size:12px; }
   .masthead .week-badge{
     transform:none;
     border:0;

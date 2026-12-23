@@ -8,11 +8,11 @@ export type DayTrackModel = {
   incomplete: boolean; hasLessons: boolean;
 };
 
-export function dayTrack(date: string, items: TimelineItem[]): DayTrackModel | null {
+export function dayTrack(date: string, items: TimelineItem[], options = { start: '08:00', end: '21:00', showFree: true }): DayTrackModel | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const start = Date.parse(`${date}T08:00:00+03:00`);
-  const end = Date.parse(`${date}T21:00:00+03:00`);
-  if (!Number.isFinite(start)) return null;
+  let start = Date.parse(`${date}T${options.start}:00+03:00`);
+  let end = Date.parse(`${date}T${options.end}:00+03:00`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   const relevant = items.filter((item) => !item.cancelled);
   const lessons = relevant.flatMap((item, source) => (item.timing?.segments ?? []).flatMap((segment) => {
     const from = Math.max(start, Date.parse(segment.start));
@@ -20,9 +20,13 @@ export function dayTrack(date: string, items: TimelineItem[]): DayTrackModel | n
     return Number.isFinite(from) && Number.isFinite(to) && to > from
       ? [{ start: from, end: to, pair: item.pairNumber, source }] : [];
   }));
-  const boundaries = [...new Set([start, end, ...lessons.flatMap((item) => [item.start, item.end])])].sort((a, b) => a - b);
   const first = Math.min(...lessons.map((item) => item.start));
   const last = Math.max(...lessons.map((item) => item.end));
+  if (!options.showFree && lessons.length) {
+    start = first;
+    end = last;
+  }
+  const boundaries = [...new Set([start, end, ...lessons.flatMap((item) => [item.start, item.end])])].sort((a, b) => a - b);
   const slices: DaySlice[] = [];
   for (let index = 0; index < boundaries.length - 1; index++) {
     const from = boundaries[index];
