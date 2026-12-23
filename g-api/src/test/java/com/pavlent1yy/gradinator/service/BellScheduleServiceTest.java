@@ -90,7 +90,7 @@ class BellScheduleServiceTest {
 
     private BellScheduleService changed(String original, String replacement) throws Exception {
         Path file = temporary.resolve("bells.yaml");
-        Files.writeString(file, Files.readString(config).replace(original, replacement));
+        Files.writeString(file, Files.readString(config).replace("\r\n", "\n").replace(original, replacement));
         return new BellScheduleService(file.toString(), JsonMapper.builder().build());
     }
 
