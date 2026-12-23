@@ -44,3 +44,9 @@ After Compose starts the images, both the frontend and groups API must respond.
 Actions also verifies them externally. `.deployed-revision` records a successful
 revision. Keep `.env` out of version control and keep all tracked production files
 clean; changes belong in the repository, not in a persistent server-only patch.
+
+CI boots both services against fresh PostgreSQL databases with production schema
+validation enabled. The API also boots against an existing schema with no Flyway
+history. Its B2 baseline initializes fresh databases; baseline-version=2 adopts
+existing Hibernate-created schemas without replaying the historical V1/V2 files.
+Those historical files retain their original checksums.

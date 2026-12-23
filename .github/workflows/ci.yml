@@ -38,7 +38,7 @@ jobs:
           POSTGRES_PASSWORD: ci-only
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ci"
+          --health-cmd "pg_isready -U ci -d postgres"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
@@ -59,24 +59,24 @@ jobs:
           CHECK_URL: http://localhost:${{ matrix.port }}${{ matrix.path }}
           EXPECTED_STATUS: ${{ matrix.status }}
           JWT_SECRET: ci-only-not-a-production-secret-at-least-32-bytes-long
+        run: sh deploy/test-schema.sh
+      - name: Validate existing API schema without Flyway history
+        if: matrix.module == 'g-api'
+        env:
+          SPRING_PROFILES_ACTIVE: prod
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/gradin
+          DB_USERNAME: ci
+          DB_PASSWORD: ci-only
+          API_START_WITH_HEARTBEAT: 'false'
+          MODULE: g-api
+          CHECK_URL: http://localhost:9090/api/groups
+          EXPECTED_STATUS: '200'
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          java -jar "$MODULE"/target/"$MODULE"-*.jar > /tmp/schema.log 2>&1 &
-          app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 90); do
-            status=$(curl -s -o /dev/null -w '%{http_code}' "$CHECK_URL" || true)
-            if [ "$status" = "$EXPECTED_STATUS" ]; then
-              echo 'Production migrations and Hibernate validation passed'
-              exit 0
-            fi
-            if ! kill -0 "$app_pid" 2>/dev/null; then
-              cat /tmp/schema.log
-              exit 1
-            fi
-            sleep 2
-          done
-          cat /tmp/schema.log
-          exit 1
+          docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U ci -d gradin -c "INSERT INTO schedule_snapshots (schedule_date, created_at, hash) VALUES (CURRENT_DATE, CURRENT_TIMESTAMP, 'ci-preserved'); DROP TABLE flyway_schema_history"
+          sh deploy/test-schema.sh
+          docker exec "$POSTGRES_CONTAINER" psql -U ci -d gradin -tAc "SELECT version FROM flyway_schema_history WHERE type = 'BASELINE'" | grep -Fx 2
+          docker exec "$POSTGRES_CONTAINER" psql -U ci -d gradin -tAc "SELECT count(*) FROM schedule_snapshots WHERE hash = 'ci-preserved'" | grep -Fx 1
 
   deployment:
     name: Deployment safety checks
