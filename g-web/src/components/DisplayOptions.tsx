@@ -33,7 +33,11 @@ export default function DisplayOptions() {
         </svg>
       </button>
       <dialog ref={dialog} className="display-options" aria-labelledby={titleId}>
-        <h2 id={titleId}>Настроить интерфейс</h2>
+        <header className="options-header">
+          <h2 id={titleId}>Настроить интерфейс</h2>
+          <button type="button" className="options-close" aria-label="Закрыть настройки" onClick={() => dialog.current?.close()}>×</button>
+        </header>
+        <div className="options-body">
         <div className="settings-theme"><ThemeSwitcher /></div>
         {options.map(([name, label]) => (
           <label key={name}>
@@ -62,7 +66,8 @@ export default function DisplayOptions() {
         </fieldset>
         <p>Настройки сохраняются на этом устройстве.</p>
         <Link href="/help" onClick={() => dialog.current?.close()}>Как пользоваться сайтом</Link>
-        <form method="dialog"><button className="btn btn-primary">Готово</button></form>
+        </div>
+        <form method="dialog" className="options-footer"><button className="btn btn-primary">Готово</button></form>
       </dialog>
     </>
   );
