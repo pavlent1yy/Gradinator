@@ -139,12 +139,18 @@ export default function Header() {
 export function MobileNav() {
   const pathname = usePathname();
   const bar = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
+  const primary = ['/search', '/teachers', '/', '/week'];
 
   useEffect(() => {
     const nav = bar.current!;
     let previous = window.scrollY;
     nav.classList.remove('is-retracted');
     const scroll = () => {
+      setOpenAt(null);
       const y = Math.max(0, window.scrollY);
       if (y > 8 && Math.abs(y - previous) < 8) return;
       nav.classList.toggle('is-retracted', y > 60 && y > previous);
@@ -154,10 +160,30 @@ export function MobileNav() {
     return () => window.removeEventListener('scroll', scroll);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node) && !toggle.current?.contains(event.target as Node)) setOpenAt(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenAt(null);
+        toggle.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
   return (
+    <>
     <nav ref={bar} className="mobile-nav" aria-label="Быстрый переход">
-      <button type="button" aria-label="Показать навигацию" onClick={() => bar.current?.classList.remove('is-retracted')} />
-      {SECTIONS.filter((s) => s.short).map(({ href, label, short, icon }) => (
+      <button className="mobile-nav-handle" type="button" aria-label="Показать навигацию" onClick={() => bar.current?.classList.remove('is-retracted')} />
+      {primary.map((href) => SECTIONS.find((s) => s.href === href)!).map(({ href, label, short, icon }) => (
         <Link key={href} href={href} aria-label={label} aria-current={pathname === href ? 'page' : undefined}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={icon} />
@@ -165,6 +191,21 @@ export function MobileNav() {
           {short}
         </Link>
       ))}
+      <button className={`mobile-more${!primary.includes(pathname) ? ' is-active' : ''}`} type="button" ref={toggle} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpenAt(open ? null : pathname)}>
+        <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        Ещё
+      </button>
     </nav>
+    <div ref={menu} id="mobile-menu" className={`mobile-menu${open ? ' is-open' : ''}`} inert={!open} aria-hidden={!open}>
+      <div>
+        <header><h2 id="mobile-menu-title">Ещё</h2><button type="button" aria-label="Закрыть меню" onClick={() => setOpenAt(null)}>×</button></header>
+        <nav aria-label="Другие разделы">
+          {SECTIONS.filter((s) => !primary.includes(s.href)).map(({ href, label }) => (
+            <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={() => setOpenAt(null)}>{label}</Link>
+          ))}
+        </nav>
+      </div>
+    </div>
+    </>
   );
 }

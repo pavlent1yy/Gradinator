@@ -44,7 +44,7 @@ export default function ShareButton({ pathname, params, title, disabled }: Props
   };
 
   return (
-    <div className={styles.share}>
+    <div className={`toolbar-share ${styles.share}`}>
       <button type="button" className="icon-btn" aria-label="Поделиться расписанием" title="Поделиться" disabled={!hydrated || disabled} onClick={share}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="18" cy="5" r="3" />

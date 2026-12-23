@@ -89,10 +89,13 @@ export default function PageToolbar({ showGroupPicker = true, showDate = true, s
                 <polyline points="21 3 21 9 15 9" />
               </svg>
             </button>
-            <span className="updated-stamp" aria-live="polite">
-              {updatedAt ? `обновлено ${updatedAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}` : 'обновлено —'}
-            </span>
+
           </div>
+        )}
+        {showRefresh && (
+          <span className="updated-stamp" aria-live="polite">
+            {updatedAt ? `обновлено ${updatedAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}` : 'обновлено —'}
+          </span>
         )}
       </div>
     </div>
