@@ -31,8 +31,13 @@ public HTTPS URL and secure session cookies.
 
 Each deployment backs up the environment and databases under a private
 `/home/yor/backups/gradinator-deploy-*` directory and tags the previous runtime
-images. On failure the previous images are restored without resetting Git or
-deleting data. Database migrations must be backward compatible with the previous
+images. The previous image revision is used to save its Compose file, groups.cfg,
+bells.yaml (when present), and database initialization file alongside the backup.
+On failure, Compose runs those saved files and the previous images with the same
+project name and named volumes, without resetting Git or deleting data.
+The production environment is copied privately and used for rollback as well.
+Previous images must carry matching revision labels; deployment stops before
+changing containers if their configuration cannot be recovered from Git. Database migrations must be backward compatible with the previous
 runtime; a database restore is a separate manual recovery operation.
 
 After Compose starts the images, both the frontend and groups API must respond.

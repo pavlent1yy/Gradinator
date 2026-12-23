@@ -13,18 +13,32 @@ concurrency:
 
 jobs:
   migrations:
-    name: PostgreSQL production schema validation
+    name: PostgreSQL schema validation (${{ matrix.module }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: g-core
+            database: gradinator_core
+            port: 9091
+            path: /core/auth/me
+            status: '401'
+          - module: g-api
+            database: gradin
+            port: 9090
+            path: /api/groups
+            status: '200'
     runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:18-alpine
         env:
-          POSTGRES_DB: gradinator_core
+          POSTGRES_DB: ${{ matrix.database }}
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci-only
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ci -d gradinator_core"
+          --health-cmd "pg_isready -U ci"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
@@ -33,31 +47,35 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - run: mvn -B -ntp -pl g-core -am package -DskipTests
+      - run: mvn -B -ntp -pl ${{ matrix.module }} -am package -DskipTests
       - name: Boot production profile against migrated PostgreSQL
         env:
           SPRING_PROFILES_ACTIVE: prod
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/gradinator_core
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/${{ matrix.database }}
           DB_USERNAME: ci
           DB_PASSWORD: ci-only
+          API_START_WITH_HEARTBEAT: 'false'
+          MODULE: ${{ matrix.module }}
+          CHECK_URL: http://localhost:${{ matrix.port }}${{ matrix.path }}
+          EXPECTED_STATUS: ${{ matrix.status }}
           JWT_SECRET: ci-only-not-a-production-secret-at-least-32-bytes-long
         run: |
-          java -jar g-core/target/g-core-*.jar > /tmp/core-schema.log 2>&1 &
+          java -jar "$MODULE"/target/"$MODULE"-*.jar > /tmp/schema.log 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 90); do
-            status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9091/api/core/auth/me || true)
-            if [ "$status" = 401 ]; then
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$CHECK_URL" || true)
+            if [ "$status" = "$EXPECTED_STATUS" ]; then
               echo 'Production migrations and Hibernate validation passed'
               exit 0
             fi
             if ! kill -0 "$app_pid" 2>/dev/null; then
-              cat /tmp/core-schema.log
+              cat /tmp/schema.log
               exit 1
             fi
             sleep 2
           done
-          cat /tmp/core-schema.log
+          cat /tmp/schema.log
           exit 1
 
   deployment:
